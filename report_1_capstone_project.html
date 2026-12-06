@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cây tri thức &amp; Hệ thống Cá nhân hóa Lộ trình học tập — Báo cáo Phân tích Kỹ thuật &amp; Kiến trúc Hệ thống</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #F4F5F7;
+      --bg-surface: #FFFFFF;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --ink-main: #0D1117;
+      --ink-sub: #1A1F26;
+      --ink-muted: #333B48;
+      --accent: #1E3F66;
+      --accent-hover: #142C47;
+      --accent-soft: #EDF2F8;
+      --accent-border: #B8CCE0;
+
+      --st-green-ink: #14532D;
+      --st-green-bg: #DCFCE7;
+      --st-green-bd: #86EFAC;
+      --st-amber-ink: #78350F;
+      --st-amber-bg: #FEF3C7;
+      --st-amber-bd: #FCD34D;
+      --st-red-ink: #7F1D1D;
+      --st-red-bg: #FEE2E2;
+      --st-red-bd: #FCA5A5;
+
+      --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --r-sm: 6px;
+      --r-md: 10px;
+      --r-lg: 14px;
+      --topbar-h: 54px;
+      --sidebar-w: 280px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 74px;
+    }
+
+    body {
+      background: var(--bg-outer);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Reading Progress Bar */
+    .progress-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--border); z-index: 100;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: fixed; top: 3px; left: 0; right: 0; height: var(--topbar-h);
+      background: var(--bg-surface); border-bottom: 1px solid var(--border-strong);
+      padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+      z-index: 60;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .menu-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--bg-surface);
+      color: var(--ink-main); font-family: var(--font-sans);
+      font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .menu-btn:hover { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .menu-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .topbar-title {
+      font-size: 14px; font-weight: 600; color: var(--ink-main);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .tbtn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--bg-surface);
+      color: var(--ink-main); font-family: var(--font-sans);
+      font-size: 12.8px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tbtn:hover { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .tbtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .kbd {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+      padding: 1px 5px; border-radius: 3px; background: var(--bg-outer);
+      border: 1px solid var(--border-strong); color: var(--ink-muted);
+    }
+
+    /* Layout Shell */
+    .layout {
+      display: flex;
+      padding-top: calc(var(--topbar-h) + 3px);
+      min-height: 100vh;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: fixed; top: calc(var(--topbar-h) + 3px); left: 0; bottom: 0;
+      width: var(--sidebar-w); background: var(--bg-surface);
+      border-right: 1px solid var(--border-strong);
+      padding: 20px 14px 28px 16px; overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+      z-index: 50; transition: transform 0.22s ease;
+    }
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    .toc-title {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted);
+      padding: 0 8px 10px 8px; border-bottom: 1px solid var(--border-strong); margin-bottom: 10px;
+    }
+    .toc-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    .toc-link {
+      display: block; padding: 6px 9px; border-radius: var(--r-sm);
+      text-decoration: none; font-size: 13px; font-weight: 500;
+      color: var(--ink-sub); line-height: 1.4; border-left: 2px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .toc-link:hover { background: var(--bg-outer); color: var(--ink-main); }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-left-color: var(--accent); font-weight: 600;
+    }
+    .toc-sub {
+      padding-left: 20px; font-size: 12.4px; font-weight: 400; color: var(--ink-muted);
+    }
+    .toc-sub.active { font-weight: 600; color: var(--accent); }
+    .sidebar-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(13, 17, 23, 0.3); z-index: 45;
+    }
+
+    /* Main Reading Pane */
+    .main {
+      flex: 1; margin-left: var(--sidebar-w);
+      padding: 28px 32px 64px 32px;
+      display: flex; justify-content: center;
+      min-width: 0; transition: margin-left 0.22s ease;
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+    .paper {
+      width: 100%; max-width: 940px;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: var(--r-lg); padding: 48px 54px;
+    }
+
+    /* Report Typography & Sections */
+    .chapter {
+      padding-top: 44px; margin-top: 44px;
+      border-top: 1px solid var(--border);
+    }
+    .chapter:first-child { padding-top: 0; margin-top: 0; border-top: none; }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h1.doc-title {
+      font-size: 32px; font-weight: 700; line-height: 1.24; letter-spacing: -0.02em;
+      color: var(--ink-main); margin-bottom: 14px;
+    }
+    h2.ch-title {
+      font-size: 23px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em;
+      color: var(--ink-main); margin-bottom: 16px;
+    }
+    h3.sec-title {
+      font-size: 17.5px; font-weight: 600; color: var(--ink-main);
+      margin: 28px 0 10px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    h4.sub-title {
+      font-size: 15px; font-weight: 600; color: var(--accent);
+      margin: 18px 0 8px 0;
+    }
+    p { margin-bottom: 12px; color: var(--ink-sub); }
+    p strong { color: var(--ink-main); }
+    .small { font-size: 14px; }
+    .xs { font-size: 12.6px; color: var(--ink-muted); }
+    .mono { font-family: var(--font-mono); font-size: 13px; }
+
+    /* Interactive Terms & Citations */
+    .term {
+      border-bottom: 1.5px dashed var(--accent);
+      color: var(--ink-main); font-weight: 500; cursor: pointer;
+      padding: 0 1px; transition: background 0.14s, color 0.14s;
+    }
+    .term:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .cite {
+      display: inline-flex; align-items: center;
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 500;
+      color: var(--accent); background: var(--accent-soft);
+      border: 1px solid var(--accent-border); border-radius: 4px;
+      padding: 0 6px; margin: 0 2px; cursor: pointer; line-height: 1.5;
+      transition: all 0.14s ease; vertical-align: baseline;
+    }
+    .cite:hover { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 500;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
+    }
+    .b-green { color: var(--st-green-ink); background: var(--st-green-bg); border-color: var(--st-green-bd); }
+    .b-amber { color: var(--st-amber-ink); background: var(--st-amber-bg); border-color: var(--st-amber-bd); }
+    .b-red { color: var(--st-red-ink); background: var(--st-red-bg); border-color: var(--st-red-bd); }
+    .b-blue { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+
+    /* Grids & Cards */
+    .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 14px 0; }
+    .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 16px 18px;
+    }
+    .card-soft {
+      background: var(--bg-outer); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 16px 18px; margin: 14px 0;
+    }
+    .card-accent {
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      border-radius: var(--r-md); padding: 15px 18px; margin: 14px 0;
+    }
+    .pillar { border-top: 2px solid var(--accent); padding-top: 10px; }
+    .pillar-n { font-family: var(--font-mono); font-size: 11px; color: var(--accent); font-weight: 500; margin-bottom: 4px; }
+    .pillar-t { font-size: 14.5px; font-weight: 600; color: var(--ink-main); margin-bottom: 4px; }
+    .pillar-d { font-size: 13px; color: var(--ink-sub); line-height: 1.5; }
+
+    /* Lists */
+    .list { list-style: none; display: flex; flex-direction: column; gap: 7px; margin: 10px 0 14px 0; }
+    .list li { position: relative; padding-left: 16px; font-size: 14.5px; color: var(--ink-sub); }
+    .list li::before {
+      content: ""; position: absolute; left: 0; top: 10px;
+      width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+    }
+    .list li strong { color: var(--ink-main); }
+
+    /* Tables */
+    .twrap {
+      width: 100%; overflow-x: auto; border: 1px solid var(--border);
+      border-radius: var(--r-md); background: var(--bg-surface); margin: 14px 0 18px 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
+    th {
+      background: var(--bg-outer); color: var(--ink-main); font-weight: 600;
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 9px 12px; border-bottom: 1px solid var(--border);
+      color: var(--ink-sub); vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.crow { cursor: pointer; transition: background 0.14s; }
+    tr.crow:hover { background: var(--accent-soft); }
+
+    /* Formula Box (HTML/CSS Math — Zero Raw LaTeX) */
+    .formula-box {
+      background: var(--bg-outer); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: var(--r-sm);
+      padding: 14px 18px; margin: 14px 0;
+      font-family: var(--font-mono); font-size: 13.8px; color: var(--ink-main);
+      overflow-x: auto;
+    }
+    .formula-line {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      margin: 6px 0; line-height: 1.5;
+    }
+    .frac {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; margin: 0 4px; font-size: 12.8px;
+    }
+    .frac .num { border-bottom: 1px solid var(--ink-main); padding: 0 5px 2px 5px; }
+    .frac .den { padding: 2px 5px 0 5px; }
+    .formula-note {
+      font-family: var(--font-sans); font-size: 13px; color: var(--ink-sub);
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-strong);
+    }
+
+    /* Code / JSON / Tree */
+    .code-box {
+      font-family: var(--font-mono); font-size: 12.6px; line-height: 1.65;
+      background: var(--bg-outer); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 14px 16px; color: var(--ink-main);
+      overflow-x: auto; margin: 12px 0; white-space: pre;
+    }
+    .tree-box {
+      font-family: var(--font-mono); font-size: 12.8px; line-height: 1.75;
+      background: var(--bg-outer); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 16px 18px; color: var(--ink-main);
+      overflow-x: auto; margin: 12px 0;
+    }
+    .ptag {
+      display: none; font-family: var(--font-sans); font-size: 11px; font-weight: 500;
+      background: var(--accent); color: #FFFFFF; padding: 1px 7px; border-radius: 4px; margin-left: 6px;
+    }
+    .tree-box.show-dag .ptag { display: inline-block; }
+
+    /* Diagrams */
+    .dbox {
+      background: var(--bg-outer); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 16px 18px; margin: 14px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .frow { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; flex-wrap: wrap; }
+    .fnode {
+      flex: 1; min-width: 115px; background: var(--bg-surface);
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      padding: 9px 11px; text-align: center; font-size: 12.8px; color: var(--ink-main);
+    }
+    .fnode.hi { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .farr { color: var(--accent); font-family: var(--font-mono); font-weight: 500; font-size: 13px; }
+
+    /* Tabs & Segmented Switch */
+    .tab-bar-wrap {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin: 16px 0 14px 0;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--bg-surface);
+      color: var(--ink-sub); font-family: var(--font-sans);
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.14s;
+    }
+    .tab-btn:hover { border-color: var(--accent-border); color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+    .tpanel { display: none; }
+    .tpanel.active { display: block; }
+    .expand-all .tpanel { display: block !important; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px dashed var(--border-strong); }
+    .expand-all .tpanel:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+    .seg {
+      display: inline-flex; background: var(--bg-outer); border: 1px solid var(--border-strong);
+      border-radius: var(--r-sm); padding: 3px; gap: 4px;
+    }
+    .seg-btn {
+      padding: 6px 14px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-sub); font-family: var(--font-sans); font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: all 0.14s;
+    }
+    .seg-btn.active { background: var(--accent); color: #FFFFFF; }
+
+    /* Simulator */
+    .sim-box {
+      background: var(--bg-outer); border: 1px solid var(--accent-border);
+      border-radius: var(--r-md); padding: 18px 20px; margin: 16px 0;
+    }
+    .srow { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 13.5px; color: var(--ink-main); }
+    .srow input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .sim-out {
+      font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+      color: var(--accent); background: var(--bg-surface); border: 1px solid var(--accent-border);
+      padding: 10px 12px; border-radius: var(--r-sm); margin-top: 10px; line-height: 1.6;
+    }
+
+    /* Clickable E2E Blocks */
+    .e2e-card {
+      border: 1px solid var(--border-strong); border-radius: var(--r-md);
+      padding: 13px 15px; background: var(--bg-surface); cursor: pointer;
+      transition: all 0.14s;
+    }
+    .e2e-card:hover, .e2e-card.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Ref Hub & Search */
+    .search-in {
+      padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      font-family: var(--font-sans); font-size: 13px; width: 250px; max-width: 100%; outline: none;
+    }
+    .search-in:focus { border-color: var(--accent); }
+    .ref-item {
+      border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px 15px;
+      background: var(--bg-surface); display: flex; justify-content: space-between;
+      align-items: flex-start; gap: 14px; transition: all 0.2s;
+    }
+    .ref-item.hl { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Right Drawer */
+    .d-bg {
+      position: fixed; inset: 0; background: rgba(24, 27, 32, 0.24);
+      opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 80;
+    }
+    .d-bg.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 470px; max-width: 92vw;
+      background: var(--bg-surface); border-left: 1px solid var(--border);
+      transform: translateX(100%); transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 90; display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .d-head {
+      padding: 18px 22px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .d-type {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px;
+    }
+    .d-title { font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--ink-main); }
+    .xbtn {
+      width: 30px; height: 30px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--bg-outer); color: var(--ink-sub);
+      cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .xbtn:hover { background: var(--accent-soft); color: var(--accent); }
+    .d-body {
+      padding: 18px 22px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 14px; font-size: 14.2px; color: var(--ink-sub);
+    }
+    .d-lbl {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 4px;
+    }
+    .d-foot {
+      padding: 14px 22px; border-top: 1px solid var(--border);
+      background: var(--bg-outer); display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .btn-p {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: var(--r-sm); background: var(--accent); color: #FFFFFF;
+      text-decoration: none; font-size: 13px; font-weight: 500; border: 1px solid var(--accent); cursor: pointer;
+    }
+    .btn-p:hover { background: var(--accent-hover); }
+    .btn-s {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: var(--r-sm); background: var(--bg-surface); color: var(--accent);
+      text-decoration: none; font-size: 13px; font-weight: 500; border: 1px solid var(--accent-border); cursor: pointer;
+    }
+    .btn-s:hover { background: var(--accent-soft); }
+
+    /* Searchable Modal */
+    .m-bg {
+      position: fixed; inset: 0; background: rgba(24, 27, 32, 0.35);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 95;
+    }
+    .m-bg.open { display: flex; }
+    .m-box {
+      background: var(--bg-surface); border-radius: var(--r-lg); border: 1px solid var(--border);
+      width: 100%; max-width: 980px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .m-head {
+      padding: 15px 22px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .m-body { padding: 18px 22px; overflow-y: auto; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .sidebar { transform: translateX(-100%); }
+      body.sidebar-mobile-open .sidebar { transform: translateX(0); }
+      body.sidebar-mobile-open .sidebar-backdrop { display: block; }
+      .main { margin-left: 0; padding: 20px 16px 48px 16px; }
+      .paper { padding: 28px 24px; }
+    }
+    @media (max-width: 720px) {
+      .g2, .g3, .g4 { grid-template-columns: 1fr; }
+      .topbar-title { display: none; }
+      h1.doc-title { font-size: 25px; }
+      h2.ch-title { font-size: 20px; }
+      .paper { padding: 22px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar"><div class="progress-fill" id="pFill"></div></div>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="btnMenu" aria-label="Đóng mở mục lục" title="Đóng/mở mục lục (phím M hoặc [)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        <span>Mục lục</span>
+      </button>
+      <span class="topbar-title" id="topCrumb">Cây tri thức &amp; Cá nhân hóa Lộ trình học tập</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="tbtn" id="btnIndex">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Từ điển &amp; Dẫn chứng <span class="kbd">E</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sBackdrop"></div>
+
+  <div class="layout">
+    <!-- Sidebar TOC -->
+    <nav class="sidebar" id="sidebar" aria-label="Mục lục báo cáo">
+      <div class="toc-title">Mục lục Báo cáo</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-overview">Mở đầu &amp; Tổng quan</a></li>
+        <li><a class="toc-link" href="#sec-ch1">Chương 1. Kiến trúc Adaptive Learning</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-1-1">1.1 Bài toán &amp; 3 dòng hệ thống</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-1-2">1.2 Kiến trúc 4 thành phần</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-1-3">1.3 Bốn thách thức cốt lõi</a></li>
+        <li><a class="toc-link" href="#sec-ch2">Chương 2. Vòng đời &amp; Kiến trúc KM</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-2-1">2.1 DIKW &amp; Tri thức ẩn/hiện</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-2-2">2.2 Năm vòng đời KM</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-2-3">2.3 Bốn kiến trúc KMS</a></li>
+        <li><a class="toc-link" href="#sec-ch3">Chương 3. Khảo sát 2024–2026</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-3-1">3.1 Chỉ số &amp; Mức bằng chứng</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-3-3">3.3 Bốn họ mô hình AI</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-3-4">3.4 10 công trình tiêu biểu</a></li>
+        <li><a class="toc-link" href="#sec-ch4">Chương 4. Cây tri thức vs. KMLC</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-4-2">4.2 Cây DSA &amp; Lớp DAG</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-4-4">4.4 3 phương pháp xây dựng</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-4-5">4.5 So sánh Cây tri thức vs. KMLC</a></li>
+        <li><a class="toc-link" href="#sec-ch5">Chương 5. Dữ liệu lớn &amp; Bất đồng bộ</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-5-1">5.1 Ba chiều dị thể &amp; bất đồng bộ</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-5-2">5.2 Tiền xử lý &amp; Mô phỏng</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-5-3">5.3 Bốn chiến lược Data Fusion</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-5-4">5.4 Ba kịch bản thời gian</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-5-5">5.5 Kiến trúc Pipeline Big Data</a></li>
+        <li><a class="toc-link" href="#sec-ch6">Chương 6. Bộ dữ liệu &amp; End-to-End</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-6-2">6.2 So sánh 6 bộ dữ liệu lớn</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-6-3">6.3 Phân tích sâu MOOCCubeX</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-6-4">6.4 Kiến trúc End-to-End</a></li>
+        <li><a class="toc-link" href="#sec-refs">Tài liệu tham khảo (47 nguồn)</a></li>
+      </ul>
+    </nav>
+
+    <!-- Main Reading Pane -->
+    <main class="main">
+      <article class="paper">
+
+        <!-- ==================== MỞ ĐẦU ==================== -->
+        <section class="chapter" id="sec-overview" data-nav="Mở đầu — Tổng quan báo cáo">
+          <div class="kicker">Báo cáo Phân tích Kỹ thuật &amp; Kiến trúc Hệ thống</div>
+          <h1 class="doc-title">Cây tri thức &amp; Hệ thống Cá nhân hóa Lộ trình học tập</h1>
+          <p>Tài liệu này phân tích toàn diện nền tảng kỹ thuật để thiết kế và triển khai một hệ thống <strong>cá nhân hóa lộ trình học tập</strong> dựa trên <strong>Cây tri thức</strong>, vận hành theo <strong>Vòng đời quản lý tri thức</strong> và xử lý nguồn <strong>dữ liệu học tập quy mô lớn, dị thể và bất đồng bộ</strong>. Nội dung đi xuyên suốt từ mô hình kiến trúc lõi, khảo sát 10 công trình giáo dục giai đoạn 2024–2026, kỹ thuật tiền xử lý – hợp nhất dữ liệu, cho đến đối chiếu 6 bộ dữ liệu công khai và kiến trúc tổng thể End-to-End.</p>
+
+          <div class="g4">
+            <div class="pillar">
+              <div class="pillar-n">CHƯƠNG 1</div>
+              <div class="pillar-t">Kiến trúc Adaptive Learning</div>
+              <div class="pillar-d">Phân biệt ERS/ALS/ITS, 4 thành phần lõi và 4 thách thức vận hành thực tế.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-n">CHƯƠNG 2</div>
+              <div class="pillar-t">Vòng đời &amp; Kiến trúc KM</div>
+              <div class="pillar-d">Chuỗi DIKW, 5 vòng đời quản lý tri thức và 4 kiến trúc hệ thống KMS.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-n">CHƯƠNG 3–4</div>
+              <div class="pillar-t">Khảo sát 2024–2026 &amp; Cây tri thức</div>
+              <div class="pillar-d">4 họ mô hình AI, 10 công trình mới nhất, cấu trúc Cây/DAG và phân biệt KMLC.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-n">CHƯƠNG 5–6</div>
+              <div class="pillar-t">Dữ liệu Bất đồng bộ &amp; End-to-End</div>
+              <div class="pillar-d">Chuẩn hóa, Data Fusion, 3 kịch bản thời gian, 6 bộ dữ liệu và kiến trúc tổng thể.</div>
+            </div>
+          </div>
+
+          <div class="card-accent small">
+            <strong>Hướng dẫn tra cứu tương tác:</strong> Mọi thuật ngữ có <span class="term" data-term="als">gạch chân nét đứt</span> đều có thể bấm vào để mở Ngăn kéo phải xem định nghĩa chi tiết cùng ví dụ thực tế. Mọi trích dẫn dạng <button class="cite" data-cite="vanlehn2016">[Tác giả, Năm]</button> đều liên kết tới tóm tắt kết quả và đường dẫn <strong>nguồn công khai (Open Access)</strong>. Bấm phím <span class="kbd">E</span> bất cứ lúc nào để mở hộp tra cứu nhanh toàn bộ từ điển và dẫn chứng.
+          </div>
+        </section>
+
+        <!-- ==================== CHƯƠNG 1 ==================== -->
+        <section class="chapter" id="sec-ch1" data-nav="Chương 1. Kiến trúc Adaptive Learning">
+          <div class="kicker">Chương 1</div>
+          <h2 class="ch-title">Kiến trúc Hệ thống Cá nhân hóa Lộ trình học tập</h2>
+
+          <h3 class="sec-title" id="sec-1-1">1.1 Bài toán chênh lệch trình độ &amp; Phân biệt 3 dòng hệ thống</h3>
+          <p>Xét một lớp học lập trình Python gồm 40 học viên cùng học chủ đề <strong>vòng lặp (Loops)</strong>. Trên thực tế, lớp học luôn phân hóa thành ít nhất 3 nhóm: (1) nhóm đã nắm vững biến, kiểu dữ liệu, câu lệnh điều kiện và cần bài tập nâng cao; (2) nhóm hiểu biến nhưng còn nhầm lẫn biểu thức logic nên cần ôn lại phần nền trước khi học vòng lặp; và (3) nhóm mới bắt đầu từ đầu. Nếu dùng chung một giáo trình và tốc độ cố định, nhóm giỏi sẽ chán nản còn nhóm yếu sẽ bị bỏ lại phía sau.</p>
+          <p>Để thiết kế đúng phạm vi hệ thống, cần phân biệt rạch ròi 3 dòng hệ thống giáo dục hay bị gọi chung:</p>
+
+          <div class="twrap">
+            <table>
+              <thead>
+                <tr><th>Dòng hệ thống</th><th>Trọng tâm cốt lõi</th><th>Cơ chế cá nhân hóa</th><th>Ví dụ điển hình</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong><span class="term" data-term="ers">Educational Recommender System (ERS)</span></strong></td>
+                  <td>Gợi ý khóa học hoặc tài liệu phù hợp sở thích và lịch sử xem</td>
+                  <td>Lọc cộng tác hoặc lọc nội dung dựa trên hành vi tương đồng của người dùng</td>
+                  <td>Gợi ý khóa học <em>"Python cho người mới"</em> sau khi xem video giới thiệu</td>
+                </tr>
+                <tr style="background:var(--accent-soft);">
+                  <td><strong><span class="term" data-term="als">Adaptive Learning System (ALS)</span></strong></td>
+                  <td>Điều chỉnh thứ tự bài học, độ khó và tốc độ theo năng lực thực tế</td>
+                  <td>Kết hợp cấu trúc tri thức (Domain Model) với trạng thái thành thạo (Learner Model)</td>
+                  <td>Tự động bỏ qua bài Biến, quay lại ôn Biểu thức logic trước khi học Vòng lặp</td>
+                </tr>
+                <tr>
+                  <td><strong><span class="term" data-term="its">Intelligent Tutoring System (ITS)</span></strong> <button class="cite" data-cite="vanlehn2016">[VanLehn, 2016]</button></td>
+                  <td>Mô phỏng gia sư kèm 1-1 ở mức từng bước giải bài tập</td>
+                  <td>Vận hành 2 vòng lặp: <em>Step Loop</em> (chẩn đoán từng bước giải) và <em>Task Loop</em> (chọn bài tiếp theo)</td>
+                  <td>Chỉ ra đúng dòng code sai chỉ số mảng và gợi ý cách sửa từng bước</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" id="sec-1-2">1.2 Kiến trúc 4 thành phần kinh điển</h3>
+          <p>Một hệ thống học tập thích ứng tiêu chuẩn được tổ chức thành 4 thành phần phối hợp trong một vòng phản hồi khép kín:</p>
+
+          <h4 class="sub-title">1. Domain Model (Mô hình miền tri thức — Cần dạy những gì?)</h4>
+          <p>Lưu trữ toàn bộ tri thức chuyên môn của môn học: khái niệm, kỹ năng, mức độ khó, quan hệ tiên quyết, bộ câu hỏi đánh giá và danh mục lỗi sai phổ biến. Ví dụ cấu trúc 7 đơn vị kiến thức môn Python:</p>
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Mã</th><th>Đơn vị kiến thức</th><th>Kiến thức tiên quyết</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">K1</td><td>Biến và kiểu dữ liệu (Variables &amp; Data Types)</td><td>Không có</td></tr>
+                <tr><td class="mono">K2</td><td>Toán tử và biểu thức (Operators &amp; Expressions)</td><td class="mono">K1</td></tr>
+                <tr><td class="mono">K3</td><td>Cấu trúc điều kiện (Conditional Statements)</td><td class="mono">K1, K2</td></tr>
+                <tr><td class="mono">K4</td><td>Vòng lặp (Loops)</td><td class="mono">K1, K2</td></tr>
+                <tr><td class="mono">K5</td><td>Danh sách (Lists)</td><td class="mono">K1, K2</td></tr>
+                <tr style="background:var(--accent-soft);"><td class="mono">K6</td><td><strong>Duyệt danh sách bằng vòng lặp (List Iteration)</strong></td><td class="mono"><strong>K4, K5</strong></td></tr>
+                <tr><td class="mono">K7</td><td>Hàm (Functions)</td><td class="mono">K1, K2</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 class="sub-title">2. Learner Model (Mô hình người học — Người học đang ở đâu?)</h4>
+          <p>Theo dõi và ước lượng mức độ thành thạo của từng cá nhân trên từng đơn vị kiến thức. Ví dụ sau bài kiểm tra đầu vào, một học viên có hồ sơ xác suất thành thạo ước lượng: <span class="mono">K1: 0.95</span>, <span class="mono">K2: 0.85</span>, <span class="mono">K3: 0.80</span>, <span class="mono">K4: 0.65</span>, <span class="mono">K5: 0.30</span>, <span class="mono">K6: 0.20</span>, <span class="mono">K7: 0.75</span> — cho thấy cần ưu tiên bổ trợ Danh sách (<span class="mono">K5</span>) trước khi học Duyệt danh sách (<span class="mono">K6</span>).</p>
+          <p>Kỹ thuật nền tảng để cập nhật trạng thái này là <span class="term" data-term="bkt">Bayesian Knowledge Tracing (BKT)</span> <button class="cite" data-cite="badrinath2021">[Badrinath et al., 2021]</button>. BKT dùng 4 tham số xác suất để tránh đánh đồng một câu trả lời đúng với việc đã hiểu chắc chắn:</p>
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">P(L<sub>0</sub>)</td><td>Xác suất người học đã thành thạo kỹ năng trước khi bắt đầu luyện tập</td></tr>
+                <tr><td class="mono">P(T)</td><td>Xác suất chuyển từ trạng thái chưa thành thạo sang đã thành thạo sau 1 lượt luyện tập</td></tr>
+                <tr><td class="mono">P(G)</td><td>Xác suất đoán đúng (<em>Guess</em>) dù thực tế chưa nắm vững kỹ năng</td></tr>
+                <tr><td class="mono">P(S)</td><td>Xác suất trả lời sai do sơ suất (<em>Slip</em>) dù thực tế đã thành thạo</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="formula-box">
+            <div class="formula-line">
+              <span>P(L<sub>t</sub> | Đúng) =</span>
+              <span class="frac">
+                <span class="num">P(L<sub>t</sub>) · (1 − P(S))</span>
+                <span class="den">P(L<sub>t</sub>) · (1 − P(S)) + (1 − P(L<sub>t</sub>)) · P(G)</span>
+              </span>
+            </div>
+            <div class="formula-line">
+              <span>P(L<sub>t+1</sub>) = P(L<sub>t</sub> | Quan sát) + (1 − P(L<sub>t</sub> | Quan sát)) · P(T)</span>
+            </div>
+            <div class="formula-note">
+              <strong>Giải thích:</strong> Công thức trên cập nhật xác suất thành thạo hậu nghiệm ngay sau khi quan sát kết quả tại bước <em>t</em>, sau đó cộng thêm khả năng người học tiếp thu mới qua tham số <em>P(T)</em> để ra xác suất ở bước <em>t+1</em>. <strong>Hạn chế:</strong> BKT chuẩn giả định người học không bao giờ quên kiến thức sau khi đã thành thạo.
+            </div>
+          </div>
+
+          <h4 class="sub-title">3. Pedagogical Model (Mô hình sư phạm — Dạy gì tiếp theo?)</h4>
+          <p>Kết hợp Domain Model và Learner Model để quyết định bài học kế tiếp, độ khó và lịch ôn tập. Với học viên đang yếu <span class="mono">K5</span> muốn học <span class="mono">K6</span>, hệ thống không đưa ngay bài nâng cao mà sắp xếp 5 bước: (1) Ôn tạo danh sách → (2) Truy cập phần tử theo chỉ số (<em>List Indexing</em>) → (3) Ôn vòng lặp <code>for</code> → (4) Duyệt danh sách bằng <code>for</code> → (5) Bài tập vận dụng.</p>
+          <ul class="list">
+            <li><strong>Rule-based (Hệ luật):</strong> Dựa trên quy tắc do chuyên gia định nghĩa; dễ giải thích và kiểm soát nhưng khó mở rộng khi số quy tắc lớn.</li>
+            <li><strong>Machine Learning:</strong> Dùng mô hình xác suất (BKT, DKT) dự đoán khả năng làm đúng để chọn bài tập ở vùng độ khó phù hợp.</li>
+            <li><strong><span class="term" data-term="rl_ppo">Reinforcement Learning (RL)</span>:</strong> Tối ưu hóa chuỗi quyết định dài hạn; mạnh về mục tiêu tổng thể nhưng đòi hỏi nhiều dữ liệu tương tác và thiết kế hàm thưởng chặt chẽ.</li>
+          </ul>
+
+          <h4 class="sub-title">4. Interface (Giao diện tương tác)</h4>
+          <p>Đảm nhiệm hai chiều: hiển thị bài học, trình soạn thảo code, phản hồi lỗi và bảng tiến độ cho học viên; đồng thời ghi nhận toàn bộ dữ liệu hành vi (câu trả lời, số lần thử, thời gian dừng, lỗi biên dịch) gửi ngược về tầng xử lý dữ liệu và Learner Model.</p>
+
+          <h3 class="sec-title" id="sec-1-3">1.3 Bốn thách thức cốt lõi khi vận hành thực tế</h3>
+          <div class="g2">
+            <div class="card">
+              <h4>1. <span class="term" data-term="cold_start">Cold-start (Khởi tạo lạnh)</span></h4>
+              <p class="small">Xảy ra ở 3 mức: <strong>User</strong> (học viên mới chưa có lịch sử), <strong>Item</strong> (bài tập mới chưa có lượt làm) và <strong>Domain</strong> (môn học mới chưa đủ cấu trúc). Giải quyết bằng 4 bước: bài kiểm tra đầu vào chẩn đoán (<em>Diagnostic Assessment</em>), hồ sơ tự khai báo tham khảo, đánh giá thích ứng (<em>Adaptive Assessment</em>) và cập nhật liên tục ngay sau mỗi thao tác.</p>
+            </div>
+            <div class="card">
+              <h4>2. <span class="term" data-term="knowledge_gap">Knowledge Gap (Khoảng trống kiến thức)</span></h4>
+              <p class="small">Gồm 5 dạng: thiếu tiên quyết (<em>Missing Prerequisite</em>), hiểu chưa đủ (<em>Incomplete Understanding</em>), hiểu sai bản chất (<em>Misconception</em>), thiếu kỹ năng thực hành (<em>Skill Gap</em>) và kiến thức bị quên (<em>Forgotten Knowledge</em>). Cần ánh xạ câu hỏi–kỹ năng bằng <span class="term" data-term="q_matrix">Q-matrix</span> để học bù đúng lỗ hổng gốc.</p>
+            </div>
+            <div class="card">
+              <h4>3. <span class="term" data-term="forgetting">Forgetting (Sự quên theo thời gian)</span></h4>
+              <p class="small">Kiến thức suy giảm nếu không ôn luyện. Mô hình hàm mũ minh họa mức ghi nhớ theo thời gian:</p>
+              <div class="formula-box" style="margin:8px 0; padding:10px 12px;">
+                <div class="formula-line">M(t) = M(t<sub>0</sub>) · e<sup>−λ(t − t<sub>0</sub>)</sup></div>
+                <div class="formula-note" style="font-size:12px;"><em>M(t)</em>: mức ghi nhớ tại thời điểm <em>t</em>; <em>M(t<sub>0</sub>)</em>: mức ban đầu; <em>λ</em>: hệ số suy giảm (ước lượng từ dữ liệu thực tế); <em>(t − t<sub>0</sub>)</em>: thời gian trôi qua. Khắc phục bằng <span class="term" data-term="spaced_repetition">Spaced Repetition</span> (ôn ngắt quãng ngày 1–2–5–10–20).</div>
+              </div>
+            </div>
+            <div class="card">
+              <h4>4. Learner Heterogeneity (Chênh lệch lớp học)</h4>
+              <p class="small">Không gắn nhãn cứng <em>"yếu / giỏi"</em> cho học viên mà mô hình hóa chi tiết theo từng kỹ năng. Hệ thống bắt buộc có <strong>Teacher Dashboard</strong> để theo dõi bức tranh chung cả lớp, <strong>Explainability</strong> (giải thích rõ lý do đề xuất bài học) và cơ chế <strong>Teacher-in-the-loop</strong> cho phép giảng viên can thiệp khi cần.</p>
+            </div>
+          </div>
+
+          <h3 class="sec-title">1.4 Sơ đồ luồng hoạt động tổng quan</h3>
+          <div class="dbox">
+            <div class="frow">
+              <div class="fnode"><strong>Dữ liệu đầu vào</strong><br/><span class="xs">Hồ sơ, kiểm tra đầu vào, giáo trình</span></div>
+              <span class="farr">→</span>
+              <div class="fnode"><strong>Quản lý tri thức</strong><br/><span class="xs">Chuẩn hóa, gắn nhãn, kiểm duyệt</span></div>
+              <span class="farr">→</span>
+              <div class="fnode hi"><strong>Domain Model</strong><br/><span class="xs">Cây tri thức &amp; Tiên quyết</span></div>
+            </div>
+            <div class="farr">↓ kết hợp cùng trạng thái năng lực từ Learner Model ↓</div>
+            <div class="frow">
+              <div class="fnode hi"><strong>Pedagogical Model</strong><br/><span class="xs">Tìm lỗ hổng, chọn bài, chỉnh độ khó</span></div>
+              <span class="farr">→</span>
+              <div class="fnode"><strong>Lộ trình cá nhân hóa</strong><br/><span class="xs">Chuỗi bài học &amp; lịch ôn tập</span></div>
+              <span class="farr">→</span>
+              <div class="fnode"><strong>Interface &amp; Phản hồi</strong><br/><span class="xs">Ghi log → Learner Model &amp; Dashboard</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== CHƯƠNG 2 ==================== -->
+        <section class="chapter" id="sec-ch2" data-nav="Chương 2. Vòng đời & Kiến trúc KM">
+          <div class="kicker">Chương 2</div>
+          <h2 class="ch-title">Vòng đời Quản lý Tri thức (KM Lifecycle) &amp; Các Kiến trúc KMS</h2>
+
+          <h3 class="sec-title" id="sec-2-1">2.1 Chuỗi DIKW &amp; Phân biệt Tri thức ẩn vs. Tri thức hiện</h3>
+          <p><span class="term" data-term="dikw">Tháp DIKW</span> mô tả quá trình tinh lọc từ dữ liệu thô thành quyết định sư phạm: <strong>Data</strong> (log click, thời gian làm 45s, kết quả sai) → <strong>Information</strong> (gắn ngữ cảnh: sai 4/5 bài về <em>List Indexing</em>) → <strong>Knowledge</strong> (phát hiện hổng kiến thức tiên quyết cần ôn bù) → <strong>Wisdom</strong> (điều phối lộ trình dài hạn cân bằng ghi nhớ và động lực học).</p>
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Tiêu chí</th><th><span class="term" data-term="tacit_explicit">Tri thức ẩn (Tacit Knowledge)</span></th><th>Tri thức hiện (Explicit Knowledge)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Bản chất</strong></td><td>Kinh nghiệm, trực giác nằm trong con người, khó viết hết thành văn bản</td><td>Đã được mã hóa rõ ràng thành tài liệu, cơ sở dữ liệu, quy tắc</td></tr>
+                <tr><td><strong>Ví dụ giáo dục</strong></td><td>Kinh nghiệm của giáo viên lâu năm nhận ra lỗi tư duy học sinh qua cách trình bày</td><td>Giáo trình, ngân hàng câu hỏi, đáp án, rubric chấm điểm, bộ luật chẩn đoán lỗi</td></tr>
+                <tr><td><strong>Khả năng số hóa</strong></td><td>Khó tự động hóa trực tiếp, cần bước diễn đạt (<em>Externalization</em>)</td><td>Dễ chuẩn hóa, lưu trữ và đưa vào thuật toán xử lý</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" id="sec-2-2">2.2 Phân tích chi tiết 5 Vòng đời Quản lý Tri thức</h3>
+          <p>Mỗi mô hình vòng đời nhấn mạnh một góc độ quản trị tri thức khác nhau <button class="cite" data-cite="shongwe2016">[Shongwe, 2016]</button>:</p>
+
+          <div class="card-soft">
+            <h4>1. <span class="term" data-term="seci">Nonaka &amp; Takeuchi — SECI Model</span> <button class="cite" data-cite="farnese2019">[Farnese et al., 2019]</button></h4>
+            <p class="small"><strong>Quy trình 4 bước theo vòng xoáy:</strong> <em>Socialization</em> (ẩn → ẩn: dự giờ, cố vấn, học nhóm) → <em>Externalization</em> (ẩn → hiện: giáo viên viết kinh nghiệm thành bộ luật, giáo án, rubric) → <em>Combination</em> (hiện → hiện: tổng hợp giáo trình, câu hỏi, chuẩn đầu ra thành kho tri thức) → <em>Internalization</em> (hiện → ẩn: học viên luyện tập bài tập thích ứng để biến thành kỹ năng).</p>
+            <p class="small"><strong>Mục đích &amp; Đánh giá:</strong> Tập trung sáng tạo tri thức mới từ tương tác con người. <em>Ưu điểm:</em> bao quát cả tri thức ẩn và hiện. <em>Nhược điểm:</em> mang tính khái niệm cao, khó đo lường thực nghiệm và không quy định trực tiếp cấu trúc phần mềm.</p>
+          </div>
+
+          <div class="card-soft">
+            <h4>2. <span class="term" data-term="meyer_zack">Meyer &amp; Zack KM Cycle</span> (1996)</h4>
+            <p class="small"><strong>Quy trình 5 bước (tư duy sản phẩm thông tin):</strong> <em>Acquisition</em> (thu thập nguồn kiểm soát độ chính xác) → <em>Refinement</em> (tinh chỉnh gồm <strong>Physical Refinement</strong> đổi định dạng tệp và <strong>Logical Refinement</strong> làm sạch, chuẩn hóa, gắn metadata) → <em>Storage/Retrieval</em> (lưu thành các <em>Knowledge Objects</em> tái sử dụng) → <em>Distribution</em> (phân phối đúng định dạng/thời điểm) → <em>Presentation/Use</em> + vòng làm mới kho (<em>Repository Renewal</em>).</p>
+            <p class="small"><strong>Mục đích &amp; Đánh giá:</strong> Tạo ra kho học liệu số chất lượng cao. <em>Ưu điểm:</em> rất sát quy trình kỹ thuật dữ liệu và quản lý học liệu. <em>Nhược điểm:</em> thiên về tri thức hiện, chưa đi sâu vào mô hình hóa trạng thái người học.</p>
+          </div>
+
+          <div class="card-soft">
+            <h4>3. <span class="term" data-term="wiig">Wiig KM Cycle</span> (1993)</h4>
+            <p class="small"><strong>Quy trình 4 bước:</strong> <em>Build</em> (thu thập, phân tích, mô hình hóa tri thức) → <em>Hold</em> (lưu giữ ở cả <strong>Human Knowledge</strong> trong con người lẫn <strong>Organizational Knowledge</strong> trong hệ thống) → <em>Pool</em> (điều phối, kết nối tri thức phân tán và chuyên gia) → <em>Apply</em> (vận dụng trực tiếp vào phân tích tình huống và ra quyết định).</p>
+            <p class="small"><strong>Mục đích &amp; Đánh giá:</strong> Hướng tới năng lực hành động thông minh. <em>Ưu điểm:</em> gắn chặt tri thức với hỗ trợ quyết định sư phạm. <em>Nhược điểm:</em> khối lượng quản trị lớn, thiếu thuật toán cá nhân hóa cụ thể.</p>
+          </div>
+
+          <div class="card-soft">
+            <h4>4. <span class="term" data-term="bukowitz">Bukowitz &amp; Williams KM Cycle</span> (2000)</h4>
+            <p class="small"><strong>Quy trình 7 bước chia 2 cấp:</strong> <em>Vận hành ngắn hạn (Tactical)</em> gồm Get (tìm kiếm) → Use (vận dụng) → Learn (đúc kết bài học từ thành công/thất bại) → Contribute (chọn lọc đóng góp vào kho chung); và <em>Chiến lược dài hạn (Strategic)</em> gồm Assess (đánh giá tài sản tri thức) → Build/Sustain (đầu tư phát triển) → <strong>Divest</strong> (chủ động loại bỏ hoặc lưu trữ lạnh học liệu lỗi thời).</p>
+            <p class="small"><strong>Mục đích &amp; Đánh giá:</strong> Quản trị danh mục tài sản tri thức lâu dài. <em>Ưu điểm:</em> nổi bật nhờ bước <em>Divest</em> giúp kho học liệu không bị phình to bởi nội dung cũ. <em>Nhược điểm:</em> thiên về quản trị tổ chức, khó định lượng giá trị tri thức.</p>
+          </div>
+
+          <div class="card-accent">
+            <h4>5. <span class="term" data-term="dalkir">Dalkir Integrated KM Cycle</span> (2005, 2011) <button class="cite" data-cite="shongwe2016">[Shongwe, 2016]</button></h4>
+            <p class="small"><strong>Quy trình 3 giai đoạn lớn + 3 bước chuyển tiếp:</strong> <em>Knowledge Capture / Creation</em> → <strong>[Assess: kiểm định chất lượng]</strong> → <em>Knowledge Sharing / Dissemination</em> → <strong>[Contextualize: điều chỉnh theo ngữ cảnh &amp; trình độ người học]</strong> → <em>Knowledge Acquisition / Application</em> → <strong>[Update: cập nhật kho tri thức từ dữ liệu phản hồi]</strong>.</p>
+            <p class="small"><strong>Mục đích &amp; Đánh giá:</strong> Phù hợp nhất làm vòng đời xương sống cho hệ thống Adaptive Learning vì bước <em>Contextualize</em> và <em>Update</em> khớp trực tiếp với cơ chế cá nhân hóa và cải tiến liên tục.</p>
+          </div>
+
+          <div class="twrap">
+            <table>
+              <thead>
+                <tr><th>Tiêu chí</th><th>SECI</th><th>Meyer &amp; Zack</th><th>Wiig</th><th>Bukowitz &amp; Williams</th><th>Dalkir</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Trọng tâm</strong></td><td>Sáng tạo tri thức</td><td>Xử lý sản phẩm thông tin</td><td>Hành động thông minh</td><td>Quản trị chiến lược</td><td>Tích hợp toàn diện</td></tr>
+                <tr><td><strong>Tri thức ẩn</strong></td><td>Rất mạnh</td><td>Hạn chế</td><td>Có đề cập</td><td>Có đề cập</td><td>Có đề cập</td></tr>
+                <tr><td><strong>Tri thức hiện</strong></td><td>Mạnh</td><td>Rất mạnh</td><td>Mạnh</td><td>Mạnh</td><td>Rất mạnh</td></tr>
+                <tr><td><strong>Kho lưu trữ</strong></td><td>Phụ</td><td>Trọng tâm</td><td>Quan trọng</td><td>Quan trọng</td><td>Quan trọng</td></tr>
+                <tr><td><strong>Vòng phản hồi</strong></td><td>Vòng xoáy tri thức</td><td>Làm mới kho</td><td>Tái ứng dụng</td><td>Chiến thuật / Chiến lược</td><td>Update khép kín</td></tr>
+                <tr><td><strong>Ứng dụng giáo dục</strong></td><td>Cộng tác, khai thác kinh nghiệm giáo viên</td><td>Chuẩn hóa &amp; tái sử dụng học liệu số</td><td>Hỗ trợ quyết định sư phạm / ITS</td><td>Quản trị chương trình &amp; loại bỏ bài cũ</td><td>Khung vòng đời tổng thể cho Adaptive Learning</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" id="sec-2-3">2.3 Phân tích sâu 4 Kiến trúc Hệ thống Quản lý Tri thức (KMS Architectures)</h3>
+          <p>Nếu vòng đời KM trả lời hệ thống cần làm <em>những hoạt động gì</em>, thì kiến trúc KMS xác định <em>các tầng công nghệ nào</em> để triển khai các hoạt động đó.</p>
+
+          <div id="kmsContainer">
+            <div class="tab-bar-wrap">
+              <div class="tabs" data-tg="kms">
+                <button class="tab-btn active" data-t="k1">1. Multi-layered KMS</button>
+                <button class="tab-btn" data-t="k2">2. Ontology-based KMS</button>
+                <button class="tab-btn" data-t="k3">3. Big Data-driven KMS</button>
+                <button class="tab-btn" data-t="k4">4. Knowledge Graph + LLM / RAG</button>
+              </div>
+              <button class="tab-btn" id="btnExpandKms">Mở rộng xem tất cả 4 kiến trúc</button>
+            </div>
+
+            <!-- K1 -->
+            <div class="tpanel active" data-tg="kms" data-p="k1">
+              <h4>Kiến trúc 1: Multi-layered KMS Architecture</h4>
+              <div class="dbox">
+                <div class="fnode" style="width:100%;"><strong>Presentation Layer:</strong> Cổng học viên, giáo viên, quản trị, Dashboard tìm kiếm</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong>Application Layer:</strong> Thu nhận, truy xuất, chia sẻ, đề xuất, cộng tác</div>
+                <div class="farr">↓</div>
+                <div class="fnode hi" style="width:100%;"><strong>KM Services Layer:</strong> Phân loại, quản lý metadata, kiểm duyệt, quản lý phiên bản</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong>Repository Layer:</strong> Kho tài liệu, kho Learning Objects, cơ sở dữ liệu tri thức, kho quy tắc</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong>Infrastructure Layer:</strong> <span class="term" data-term="api_gateway">API Gateway</span>, phân quyền, bảo mật, tích hợp <span class="term" data-term="lms_sis">LMS / SIS</span></div>
+              </div>
+              <ul class="list">
+                <li><strong>Vấn đề giải quyết:</strong> Tách biệt giao diện, logic nghiệp vụ và lưu trữ để tránh hệ thống nguyên khối khó bảo trì và dễ đấu nối với hạ tầng LMS/SIS có sẵn.</li>
+                <li><strong>Ưu &amp; Nhược điểm:</strong> Cấu trúc rõ ràng, dễ thay thế từng tầng; tuy nhiên tự kiến trúc phân tầng không giải quyết được bài toán hiểu ngữ nghĩa giữa các khái niệm.</li>
+                <li><strong>Dẫn chứng thực tế:</strong> <button class="cite" data-cite="abdullah2006">[Abdullah et al., 2006]</button> xây dựng prototype KMS 4 tầng tích hợp Agent hỗ trợ cộng đồng nghiên cứu đại học (bằng chứng triển khai kỹ thuật); <button class="cite" data-cite="peng2013">[Peng et al., 2013]</button> triển khai kiến trúc 4 tầng KMS-THU tích hợp trực tiếp vào nền tảng học trực tuyến đại học.</li>
+              </ul>
+            </div>
+
+            <!-- K2 -->
+            <div class="tpanel" data-tg="kms" data-p="k2">
+              <h4>Kiến trúc 2: Ontology-based KMS Architecture</h4>
+              <div class="dbox">
+                <div class="fnode" style="width:100%;"><strong>Nguồn học liệu &amp; Đề cương</strong> → Trích xuất khái niệm &amp; Gắn nhãn ngữ nghĩa</div>
+                <div class="farr">↓</div>
+                <div class="fnode hi" style="width:100%;"><strong><span class="term" data-term="ontology">Ontology</span> Repository:</strong> Domain / Learner / Learning Object Ontology (<span class="term" data-term="rdf_owl_sparql">RDF / OWL / SPARQL</span>)</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong><span class="term" data-term="semantic_reasoner">Semantic Reasoner</span>:</strong> Suy luận logic tự động theo quan hệ tiên quyết</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong>Learner Model &amp; Recommendation Engine:</strong> Đề xuất lộ trình học phù hợp ngữ nghĩa</div>
+              </div>
+              <ul class="list">
+                <li><strong>Vấn đề giải quyết:</strong> Khắc phục hạn chế tìm kiếm từ khóa thuần túy; giúp máy tính hiểu <em>Đạo hàm</em> thuộc <em>Giải tích</em> và cần kiến thức tiên quyết là <em>Giới hạn</em>.</li>
+                <li><strong>Ưu &amp; Nhược điểm:</strong> Biểu diễn tri thức chặt chẽ, suy luận giải thích được; nhưng tốn công sức chuyên gia xây dựng và khó bảo trì khi chương trình thay đổi nhanh.</li>
+                <li><strong>Dẫn chứng thực tế:</strong> <button class="cite" data-cite="boyinbode2020">[Boyinbode et al., 2020]</button> xây dựng hệ thống e-learning thích ứng bằng OWL/Protégé theo kiến thức nền và độ khó; <button class="cite" data-cite="rani2015">[Rani et al., 2015]</button> kết hợp Domain Ontology và Software Agents trên Cloud để tự động cập nhật hồ sơ người học.</li>
+              </ul>
+            </div>
+
+            <!-- K3 -->
+            <div class="tpanel" data-tg="kms" data-p="k3">
+              <h4>Kiến trúc 3: Big Data-driven KMS Architecture</h4>
+              <div class="dbox">
+                <div class="fnode" style="width:100%;"><strong>Data Ingestion:</strong> Thu thập log LMS, Video, Điểm thi, Diễn đàn qua API / Stream</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong><span class="term" data-term="data_lake">Data Lake</span> &amp; <span class="term" data-term="etl_elt">ETL/ELT</span>:</strong> Lưu dữ liệu thô, làm sạch, chuẩn hóa, ẩn danh</div>
+                <div class="farr">↓</div>
+                <div class="fnode hi" style="width:100%;"><strong>Analytics Engine (4 cấp):</strong> Descriptive (đã xảy ra) → Diagnostic (tại sao) → Predictive (dự đoán) → Prescriptive (đề xuất can thiệp)</div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong>Learner Model &amp; Adaptive Decision Engine:</strong> Cảnh báo sớm, điều chỉnh lộ trình &amp; Dashboard</div>
+              </div>
+              <ul class="list">
+                <li><strong>Vấn đề giải quyết:</strong> Chuyển khối lượng dữ liệu hành vi khổng lồ (hàng chục triệu lượt tương tác) thành mẫu tri thức phục vụ dự đoán và can thiệp kịp thời.</li>
+                <li><strong>Ưu &amp; Nhược điểm:</strong> Mở rộng quy mô tốt, ra quyết định dựa trên bằng chứng; chi phí hạ tầng cao, nhạy cảm với dữ liệu nhiễu và rủi ro quyền riêng tư.</li>
+                <li><strong>Dẫn chứng &amp; Phản biện thực nghiệm:</strong> <button class="cite" data-cite="ouyang2023">[Ouyang et al., 2023]</button> kết hợp dự đoán AI với phản hồi Learning Analytics trên 62 học viên giúp tăng gắn kết và kết quả hợp tác; <button class="cite" data-cite="liu2025">[Liu et al., 2025]</button> tổng hợp 34 nghiên cứu cho thấy tác động rõ nhất ở tiếp thu kiến thức. Tuy nhiên, thí nghiệm đối chứng trên 556 sinh viên của <button class="cite" data-cite="hellings2022">[Hellings &amp; Haelermans, 2022]</button> chỉ ra việc <strong>chỉ hiển thị Dashboard thống kê không tự động tăng điểm thi cuối kỳ</strong> nếu thiếu cơ chế can thiệp sư phạm cụ thể.</li>
+              </ul>
+            </div>
+
+            <!-- K4 -->
+            <div class="tpanel" data-tg="kms" data-p="k4">
+              <h4>Kiến trúc 4: Knowledge Graph + LLM / RAG Architecture</h4>
+              <div class="dbox">
+                <div class="fnode" style="width:100%;"><strong>Knowledge Extraction &amp; Entity Resolution:</strong> Trích xuất khái niệm, chuẩn hóa và kiểm duyệt</div>
+                <div class="farr">↓</div>
+                <div class="frow">
+                  <div class="fnode hi"><strong>Educational Knowledge Graph</strong><br/><span class="xs">Khái niệm, tiên quyết, học liệu</span></div>
+                  <div class="fnode hi"><strong><span class="term" data-term="vector_db">Vector Database</span></strong><br/><span class="xs">Tìm kiếm đoạn văn bản theo ngữ nghĩa</span></div>
+                </div>
+                <div class="farr">↓</div>
+                <div class="fnode" style="width:100%;"><strong><span class="term" data-term="hybrid_retrieval">Hybrid Retrieval</span> + Learner Model + <span class="term" data-term="llm">LLM</span> (<span class="term" data-term="rag">RAG</span>)</strong> → Kiểm duyệt đầu ra (Human-in-the-loop) → AI Tutor &amp; Lộ trình</div>
+              </div>
+              <ul class="list">
+                <li><strong>Vấn đề giải quyết:</strong> Kết nối tài liệu rời rạc thành mạng lưới tri thức, đồng thời dùng RAG đối chiếu trên nguồn đã kiểm định để hạn chế ảo giác (<em>hallucination</em>) của LLM.</li>
+                <li><strong>Ưu &amp; Nhược điểm:</strong> Tìm kiếm lai chính xác, giao tiếp giải thích tự nhiên; nhưng chi phí vận hành cao và bắt buộc có lớp kiểm duyệt chuyên môn.</li>
+                <li><strong>Dẫn chứng thực tế:</strong> <button class="cite" data-cite="qu2024">[Qu et al., 2024]</button> tổng quan 48 công trình KG trong giáo dục; <button class="cite" data-cite="yi2026">[Yi et al., 2026]</button> kết hợp DGAT và RL đánh giá offline trên ASSISTments 2012–2013 đạt mastery 85.6%, coverage 79.1%; <button class="cite" data-cite="nguyen2026">[Nguyen et al., 2026]</button> đề xuất mô hình Multi-Agent kết hợp Dynamic KG và RL (đánh giá mô phỏng).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="twrap">
+            <table>
+              <thead>
+                <tr><th>Tiêu chí</th><th>Multi-layered KMS</th><th>Ontology-based KMS</th><th>Big Data-driven KMS</th><th>KG + LLM / RAG</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Công nghệ lưu trữ</strong></td><td>Relational DB / Document Repo</td><td>Triple Store (RDF/OWL)</td><td>Data Lake / Warehouse</td><td>Graph DB + Vector DB</td></tr>
+                <tr><td><strong>Cơ chế truy xuất</strong></td><td>Từ khóa &amp; Metadata</td><td>Truy vấn ngữ nghĩa SPARQL</td><td>Truy vấn phân tích / ML</td><td>Hybrid (Graph + Vector)</td></tr>
+                <tr><td><strong>Độ phức tạp &amp; Chi phí</strong></td><td>Trung bình</td><td>Cao (công chuyên gia)</td><td>Cao (hạ tầng dữ liệu)</td><td>Rất cao (hạ tầng + API LLM)</td></tr>
+                <tr><td><strong>Vai trò tối ưu</strong></td><td>Khung nền tảng ứng dụng</td><td>Chuẩn hóa ngữ nghĩa môn học</td><td>Phân tích log quy mô lớn</td><td>Gia sư giải thích &amp; cá nhân hóa sâu</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== CHƯƠNG 3 ==================== -->
+        <section class="chapter" id="sec-ch3" data-nav="Chương 3. Khảo sát 2024–2026">
+          <div class="kicker">Chương 3</div>
+          <h2 class="ch-title">Khảo sát Công nghệ &amp; Các Công trình Giáo dục (2024–2026)</h2>
+
+          <h3 class="sec-title" id="sec-3-1">3.1 Nguyên tắc đọc hiểu chỉ số &amp; Mức độ bằng chứng</h3>
+          <p>Khi đánh giá các mô hình AI trong giáo dục, cần tách bạch giữa khả năng dự đoán dữ liệu lịch sử với hiệu quả học tập thực tế của con người:</p>
+          <div class="g2">
+            <div class="card">
+              <h4>Các chỉ số đánh giá phổ biến</h4>
+              <ul class="list">
+                <li><strong><span class="term" data-term="auc_acc">AUC / ACC / F1 / RMSE</span>:</strong> Đo khả năng dự đoán đúng/sai câu trả lời trên tập kiểm thử — không tự chứng minh học viên học giỏi hơn.</li>
+                <li><strong><span class="term" data-term="ndcg_recall">Recall@K / NDCG@K / MRR@K</span>:</strong> Đo chất lượng xếp hạng top-K tài nguyên gợi ý — không đo mức tăng kiến thức thực.</li>
+                <li><strong><span class="term" data-term="cv_5fold">5-fold Cross-Validation</span>:</strong> Chia dữ liệu thành 5 phần xoay vòng huấn luyện/kiểm thử để đánh giá độ ổn định.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h4>4 mức độ bằng chứng khoa học</h4>
+              <ul class="list">
+                <li><strong>Mức 1 — Đánh giá Offline trên dataset:</strong> Chạy trên log lịch sử (phổ biến nhất).</li>
+                <li><strong>Mức 2 — Mô phỏng (Simulation):</strong> Dùng mô hình học viên giả lập để thử lộ trình.</li>
+                <li><strong>Mức 3 — Vận hành thực tế (Field Log):</strong> Thu log từ người dùng thật nhưng không có nhóm đối chứng.</li>
+                <li><strong>Mức 4 — <span class="term" data-term="rct">Thí nghiệm đối chứng ngẫu nhiên (RCT)</span>:</strong> Chia ngẫu nhiên nhóm dùng hệ thống và nhóm đối chứng để chứng minh tác động nhân quả.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sec-title">3.2 Luồng tri thức (Knowledge Flow) &amp; 5 xu hướng kỹ thuật 2024–2026</h3>
+          <div class="dbox">
+            <div class="frow">
+              <div class="fnode">1. Dữ liệu học tập<br/><span class="xs">Quiz, Video, Hội thoại</span></div>
+              <span class="farr">→</span>
+              <div class="fnode">2. Chuẩn hóa<br/><span class="xs">ID, Event-time</span></div>
+              <span class="farr">→</span>
+              <div class="fnode">3. Trích xuất <span class="term" data-term="kc">KC</span><br/><span class="xs">LLM / Q-matrix</span></div>
+              <span class="farr">→</span>
+              <div class="fnode hi">4. Cây / Đồ thị<br/><span class="xs">Tiên quyết</span></div>
+              <span class="farr">→</span>
+              <div class="fnode hi">5. Trạng thái học<br/><span class="xs">KT / CDM</span></div>
+              <span class="farr">→</span>
+              <div class="fnode">6. Lộ trình &amp; Phản hồi<br/><span class="xs">RL / Rule</span></div>
+            </div>
+          </div>
+          <ul class="list">
+            <li><strong>Chuyển từ mã ID sang ngữ nghĩa nội dung:</strong> Đưa trực tiếp văn bản câu hỏi, hình ảnh và hội thoại vào LLM/LMM thay vì chỉ đọc mã câu hỏi khô cứng.</li>
+            <li><strong>Đồ thị toàn cục kết hợp đồ thị riêng học viên:</strong> Tách cấu trúc kiến thức chuẩn của môn học với trạng thái thành thạo biến thiên theo từng cá nhân.</li>
+            <li><strong>Khai thác chi tiết lỗi sai:</strong> Phân tích cả phương án chọn sai của học viên để suy luận lỗ hổng tư duy thay vì chỉ chấm nhị phân 0/1.</li>
+            <li><strong>Tối ưu chuỗi dài hạn:</strong> Dùng Reinforcement Learning để cân bằng mức tăng kiến thức, độ bao phủ và tải nhận thức thay vì chỉ xếp hạng bài dễ bấm.</li>
+            <li><strong>Vòng lặp cập nhật khép kín:</strong> Đồng bộ dữ liệu tương tác liên tục để điều chỉnh lộ trình ngay khi người học tiến bộ hoặc gặp khó.</li>
+          </ul>
+
+          <h3 class="sec-title" id="sec-3-3">3.3 Giải thích tường tận 4 họ mô hình AI chủ lực</h3>
+
+          <h4 class="sub-title">1. <span class="term" data-term="kt">Knowledge Tracing (KT)</span> — Theo dõi tri thức theo chuỗi thời gian</h4>
+          <p>Cho chuỗi tương tác học tập <em>X<sub>t</sub> = {(q<sub>1</sub>, r<sub>1</sub>), …, (q<sub>t</sub>, r<sub>t</sub>)}</em> (câu hỏi <em>q</em> và kết quả đúng/sai <em>r</em>), bài toán KT dự đoán xác suất trả lời đúng câu tiếp theo <strong>P(r<sub>t+1</sub> = 1 | X<sub>t</sub>, q<sub>t+1</sub>)</strong> <button class="cite" data-cite="abdelrahman2023">[Abdelrahman et al., 2023]</button>:</p>
+          <ul class="list">
+            <li><strong><span class="term" data-term="dkt">DKT (Deep KT)</span>:</strong> Dùng mạng hồi quy (LSTM) đọc chuỗi lịch sử. Học tốt chuỗi dài nhưng trạng thái ẩn khó giải thích ra từng kỹ năng cụ thể.</li>
+            <li><strong><span class="term" data-term="gkt">GKT (Graph-based KT)</span>:</strong> Lan truyền cập nhật năng lực giữa các khái niệm liên quan qua mạng nơ-ron đồ thị (GNN); chất lượng phụ thuộc mạnh vào độ đúng của đồ thị đầu vào.</li>
+            <li><strong><span class="term" data-term="akt">AKT (Attentive KT)</span>:</strong> Dùng cơ chế chú ý đơn điệu kết hợp độ khó câu hỏi (mô hình Rasch) để tính trọng số các tương tác quá khứ và mô phỏng sự quên.</li>
+            <li><strong><span class="term" data-term="llm_kt">LLM-KT</span>:</strong> Gồm 2 nhánh: đưa trực tiếp văn bản câu hỏi vào mô hình ngôn ngữ (như DeBERTa) hoặc dùng LLM đọc hội thoại để gán nhãn KC và độ đúng.</li>
+          </ul>
+
+          <h4 class="sub-title">2. <span class="term" data-term="cdm">Cognitive Diagnosis Models (CDM)</span> — Chẩn đoán nhận thức theo kỹ năng</h4>
+          <p>Sử dụng <span class="term" data-term="q_matrix">Ma trận Q</span> (ánh xạ câu hỏi ↔ kỹ năng, giá trị 1 nếu câu hỏi kiểm tra kỹ năng đó, 0 nếu không) để ước lượng mức thành thạo tách bạch từng kỹ năng:</p>
+          <div class="g2">
+            <div class="twrap" style="margin:0;">
+              <table>
+                <thead><tr><th>Câu hỏi</th><th>Phép tính</th><th>Đại số</th><th>Phương trình</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">Q1</td><td class="mono">1</td><td class="mono">0</td><td class="mono">0</td></tr>
+                  <tr><td class="mono">Q2</td><td class="mono">1</td><td class="mono">1</td><td class="mono">0</td></tr>
+                  <tr><td class="mono">Q3</td><td class="mono">0</td><td class="mono">1</td><td class="mono">1</td></tr>
+                  <tr><td class="mono">Q4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">1</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <p class="small"><strong>Các mô hình tiêu biểu:</strong> <span class="term" data-term="dina">DINA</span> (đòi hỏi nắm đủ mọi kỹ năng của câu hỏi, có tính đoán/sơ suất), <span class="term" data-term="irt">IRT</span> (năng lực người học vs. độ khó câu hỏi), <span class="term" data-term="ncd">NCD</span> (mạng nơ-ron học tương tác phi tuyến), và <strong>KCD</strong> (kết hợp LLM giảm cold-start).</p>
+              <p class="small" style="margin-bottom:0;"><strong>Kết hợp KT + CDM:</strong> CDM tạo hồ sơ năng lực từng kỹ năng dễ giải thích; KT cập nhật hồ sơ đó liên tục theo trục thời gian.</p>
+            </div>
+          </div>
+
+          <h4 class="sub-title">3. Xây dựng cấu trúc tri thức bằng LLM</h4>
+          <p>Gồm 4 bước: (1) Trích xuất khái niệm từ giáo trình/slide → (2) Trích xuất quan hệ (<code>prerequisite_of</code>, <code>part_of</code>, <code>related_to</code>) → (3) Dựng cấu trúc Cây/Đồ thị → (4) <strong>Kiểm chứng đa tầng</strong> bằng schema, thuật toán phát hiện chu trình và duyệt chuyên gia để loại bỏ quan hệ sai.</p>
+
+          <h4 class="sub-title">4. <span class="term" data-term="rl_ppo">Reinforcement Learning (RL)</span> cho Lộ trình học tập</h4>
+          <p>Mô hình hóa quá trình chọn bài học thành <span class="term" data-term="mdp">Markov Decision Process (MDP)</span> gồm Trạng thái người học <em>s<sub>t</sub></em>, Hành động chọn bài <em>a<sub>t</sub></em>, Chính sách <em>π(a<sub>t</sub> | s<sub>t</sub>)</em> và Hàm thưởng đa mục tiêu:</p>
+          <div class="formula-box">
+            <div class="formula-line">R<sub>t</sub> = α · R<sub>gain</sub> + β · R<sub>coverage</sub> − γ · R<sub>load</sub> − δ · R<sub>violation</sub></div>
+            <div class="formula-note">
+              <strong>Giải thích:</strong> <em>R<sub>gain</sub></em> là mức tăng thành thạo sau hoạt động; <em>R<sub>coverage</sub></em> là độ bao phủ kiến thức mới; <em>R<sub>load</sub></em> là tải nhận thức; <em>R<sub>violation</sub></em> là mức phạt nếu đề xuất bài vi phạm quan hệ tiên quyết. Các thuật toán phổ biến gồm <strong>Q-learning</strong>, <strong>DQN</strong> và <strong>PPO</strong>. Thách thức lớn nhất là thiết kế hàm thưởng cân bằng (nếu chỉ thưởng câu đúng, thuật toán sẽ luôn chọn bài quá dễ).
+            </div>
+          </div>
+
+          <h3 class="sec-title" id="sec-3-4">3.4 Bảng tổng hợp 10 Công trình Giáo dục tiêu biểu (2024–2026)</h3>
+          <div class="tab-bar-wrap">
+            <div class="tabs" id="pFilter">
+              <button class="tab-btn active" data-f="all">Tất cả (10)</button>
+              <button class="tab-btn" data-f="kt">Knowledge Tracing</button>
+              <button class="tab-btn" data-f="cdm">CDM &amp; LLM</button>
+              <button class="tab-btn" data-f="kg">KG &amp; Learning Path</button>
+            </div>
+            <input type="text" class="search-in" id="pSearch" placeholder="Lọc theo tên bài, mô hình, dataset..." />
+          </div>
+
+          <div class="twrap">
+            <table id="pTable">
+              <thead>
+                <tr><th>#</th><th>Công trình &amp; Nơi công bố</th><th>Bài toán &amp; Luồng tri thức</th><th>Mô hình cốt lõi</th><th>Bộ dữ liệu</th><th>Kết quả &amp; Loại đánh giá</th></tr>
+              </thead>
+              <tbody>
+                <tr class="crow" data-cat="kt" data-cite="lee2024">
+                  <td class="mono">01</td><td><strong>Lee et al. (2024)</strong><br/><span class="xs">arXiv Preprint</span></td><td>Đưa văn bản câu hỏi và mô tả KC vào chuỗi KT thay cho mã ID</td><td>LKT (DeBERTa-V3, RoBERTa)</td><td>DBE-KT22, XES3G5M-T</td><td><strong>Offline (5-fold CV):</strong> AUC 0.8513 trên XES3G5M-T; thua AKT trên tập nhỏ DBE-KT22</td>
+                </tr>
+                <tr class="crow" data-cat="kt" data-cite="park2024">
+                  <td class="mono">02</td><td><strong>Park, Lee &amp; Park (2024)</strong><br/><span class="xs">Knowledge-Based Systems</span></td><td>Khai thác đáp án sai cụ thể để suy luận hiểu lầm + lan truyền qua concept map</td><td>CRKT (Disentanglement + GNN + IRT)</td><td>Poly, DBE-KT22, EdNet, NIPS34, ENEM</td><td><strong>Offline (5-fold CV):</strong> AUC 73.2%–82.7% trên 5 bộ dữ liệu</td>
+                </tr>
+                <tr class="crow" data-cat="kg" data-cite="chanaa2024">
+                  <td class="mono">03</td><td><strong>Chanaa &amp; El Faddouli (2024)</strong><br/><span class="xs">Smart Learning Env.</span></td><td>Rút quan hệ tiên quyết từ Linked Open Data và khớp metadata học liệu</td><td>LOD + ML classifiers + Metadata matching</td><td>Linked Open Data &amp; Learning Objects</td><td><strong>Offline/Case:</strong> Acc tiên quyết 90%; NDCG@10 = 0.8684</td>
+                </tr>
+                <tr class="crow" data-cat="cdm" data-cite="dong2025">
+                  <td class="mono">04</td><td><strong>Dong, Chen &amp; Wu (2025)</strong><br/><span class="xs">AAAI 2025</span></td><td>Bổ sung chẩn đoán ngữ nghĩa từ LLM căn chỉnh với hành vi trong CDM</td><td>KCD (LLM + Contrastive Learning + NCD)</td><td>PTADisc (39.189 logs, 4 môn)</td><td><strong>Offline (8:1:1):</strong> AUC 0.68–0.87; cải thiện rõ ở tình huống cold-start</td>
+                </tr>
+                <tr class="crow" data-cat="kt" data-cite="scarlatos2025">
+                  <td class="mono">05</td><td><strong>Scarlatos, Baker &amp; Lan (2025)</strong><br/><span class="xs">LAK 2025</span></td><td>Trích xuất KC và đánh giá độ đúng từ hội thoại gia sư–học viên đưa vào KT</td><td>DialogueKT / LLMKT (Llama 3.1 + LoRA)</td><td>CoMTA (hội thoại thật), MathDial</td><td><strong>Offline held-out:</strong> AUC 65.79% (CoMTA) và 76.71% (MathDial)</td>
+                </tr>
+                <tr class="crow" data-cat="cdm" data-cite="moon2025">
+                  <td class="mono">06</td><td><strong>Moon et al. (2025)</strong><br/><span class="xs">EDM 2025</span></td><td>Trích xuất KC tự động từ câu hỏi đa phương thức (văn bản, hình ảnh, sơ đồ)</td><td>LMM (GPT-4o) + Embedding + Clustering</td><td>5 khóa học CMU Open Learning</td><td><strong>Offline:</strong> DKT dùng KC AI đạt AUC 0.828–0.918 (không luôn vượt chuyên gia)</td>
+                </tr>
+                <tr class="crow" data-cat="kg" data-cite="zhou2025">
+                  <td class="mono">07</td><td><strong>Zhou &amp; Wang (2025)</strong><br/><span class="xs">Scientific Reports</span></td><td>Cập nhật mastery có tính sự quên trên KG tiếng Anh và tối ưu lộ trình</td><td>KG + Exponential Forgetting + Q-learning + PPO</td><td>WeChat Mini Program (200 người học, 3 tháng)</td><td><strong>Log người dùng thật (không phải RCT):</strong> Precision 0.85, Recall 0.82, F1 = 0.84</td>
+                </tr>
+                <tr class="crow" data-cat="cdm" data-cite="liang2026">
+                  <td class="mono">08</td><td><strong>Liang et al. (2026)</strong><br/><span class="xs">IJCAI-26</span></td><td>Dùng LLM tóm tắt tài nguyên và phân đoạn lịch sử học theo chuyển dịch chủ đề</td><td>KLU4EduRec (LLM + GRU + Graph Rec)</td><td>MOOCCubeX, MOOCCube</td><td><strong>Offline ranking:</strong> Recall@10 = 0.7765, NDCG@10 = 0.7335 (MOOCCubeX)</td>
+                </tr>
+                <tr class="crow" data-cat="kg" data-cite="yi2026">
+                  <td class="mono">09</td><td><strong>Yi, Zhu &amp; Li (2026)</strong><br/><span class="xs">Discover AI</span></td><td>Cá nhân hóa biểu diễn KG theo trạng thái người học và tạo lộ trình đa mục tiêu</td><td>DGAT + Curriculum RL (PPO)</td><td>ASSISTments 2012–2013</td><td><strong>Offline &amp; path experiments:</strong> Mastery 85.6%, coverage 79.1%, hiệu suất +23.7%</td>
+                </tr>
+                <tr class="crow" data-cat="kt" data-cite="deborah2026">
+                  <td class="mono">10</td><td><strong>Deborah &amp; Ruth (2026)</strong><br/><span class="xs">Discover AI</span></td><td>Kết hợp đồ thị dị thể không cần meta-path với LLM tạo dự đoán có giải thích</td><td>MHG-KT (Heterogeneous Graph + Transformer + Llama 3 8B)</td><td>ASSISTments, EdNet, Junyi</td><td><strong>Offline:</strong> AUC 0.927 / 0.922 / 0.934; Accuracy 89.0%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title">3.5 Năm khoảng trống kỹ thuật cần giải quyết khi xây hệ thống thực tế</h3>
+          <ol class="list">
+            <li><strong>Tích hợp dữ liệu đa nguồn bất đồng bộ:</strong> Phân biệt chặt <code>event_time</code> và <code>ingestion_time</code> để xử lý sự kiện đến muộn và sai thứ tự.</li>
+            <li><strong>Tách cấu trúc chuẩn với trạng thái cá nhân:</strong> Giữ khung tiên quyết chung <em>(V, E)</em> ổn định, chỉ cá nhân hóa lớp trọng số trạng thái <strong>G<sub>u,t</sub> = (V, E, W<sub>u,t</sub>)</strong> theo từng học viên <em>u</em> tại thời điểm <em>t</em>.</li>
+            <li><strong>Kiểm chứng đa tầng cho tri thức do LLM sinh:</strong> Bắt buộc qua kiểm tra schema, loại bỏ chu trình tiên quyết, đối chiếu đề cương và chuyên gia duyệt.</li>
+            <li><strong>Trạng thái người học đa chiều:</strong> Kết hợp KT, CDM và Forgetting thành vector <strong>Z<sub>u,t,k</sub> = (Mastery, Forgetting, Confidence, Uncertainty)</strong>.</li>
+            <li><strong>Đánh giá đa tầng &amp; Giải thích được:</strong> Đánh giá riêng từng mắt xích (trích xuất tri thức, KT, lộ trình) và luôn cung cấp lý do sư phạm cho mỗi bài học được đề xuất.</li>
+          </ol>
+        </section>
+
+        <!-- ==================== CHƯƠNG 4 ==================== -->
+        <section class="chapter" id="sec-ch4" data-nav="Chương 4. Cây tri thức vs. KMLC">
+          <div class="kicker">Chương 4</div>
+          <h2 class="ch-title">Cây tri thức (Knowledge Tree) &amp; Phân biệt với Vòng đời KMLC</h2>
+
+          <h3 class="sec-title">4.1 Định nghĩa &amp; 4 khái niệm nền tảng</h3>
+          <p><strong>Cây tri thức (Knowledge Tree)</strong> là cấu trúc dữ liệu phân cấp có gốc dùng để tổ chức các đơn vị kiến thức của một môn học từ tổng quát đến chi tiết. Bốn khái niệm nền tảng cấu thành nên nó gồm:</p>
+          <ul class="list">
+            <li><strong>Knowledge Concept (Khái niệm tri thức):</strong> Đơn vị tri thức cơ bản tại mỗi nút, gồm các thuộc tính chuẩn: <code>Concept ID</code>, <code>Name</code>, <code>Definition</code>, <code>Parent Concept</code>, <code>Learning Objective</code>, <code>Difficulty Level</code>, <code>Learning Resources</code> và <code>Assessment Items</code>.</li>
+            <li><strong>Hierarchy (Cấu trúc phân cấp):</strong> Cây nghiêm ngặt có 5 tính chất: 1 nút gốc (Root), mỗi nút con có đúng 1 nút cha (Parent), có thể có nhiều nút con, không tồn tại chu trình, và có đường đi duy nhất từ Root đến từng nút.</li>
+            <li><strong><span class="term" data-term="taxonomy">Taxonomy (Hệ thống phân loại)</span>:</strong> Nhóm khái niệm theo lớp và lớp con. Khi một khái niệm thuộc nhiều lớp cha (<em>Polyhierarchy</em>), cấu trúc vượt ra khỏi cây thuần túy.</li>
+            <li><strong>Prerequisite Relationship (Quan hệ tiên quyết A → B):</strong> Bắt buộc nắm A trước khi học B, có 4 đặc tính: định hướng, bất đối xứng, không chu trình (<em>Acyclicity</em>) và thứ tự bộ phận (<em>Partial Ordering</em>) <button class="cite" data-cite="alzetta2024">[Alzetta et al., 2024]</button>.</li>
+          </ul>
+          <div class="card-accent small">
+            <strong>Điểm phân biệt cốt lõi:</strong> <span class="term" data-term="prereq_vs_hier">Phân cấp (Hierarchy) không đồng nghĩa với Tiên quyết (Prerequisite)</span>. Ví dụ: <em>Binary Search</em> nằm trong nhánh <em>Searching Algorithms</em> là quan hệ phân cấp; nhưng để học nó, người học cần nắm <em>Array</em>, <em>Sorting</em>, <em>Recursion</em> và <em>Big O</em> từ các nhánh khác — đó là quan hệ tiên quyết.
+          </div>
+
+          <h3 class="sec-title" id="sec-4-2">4.2 Ví dụ tương tác: Cây tri thức môn Cấu trúc dữ liệu &amp; Giải thuật (DSA)</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <span class="small">Bấm nút bên phải để thấy vì sao cấu trúc Cây đơn thuần cần bổ sung lớp cạnh tiên quyết <span class="term" data-term="dag">DAG</span>:</span>
+            <button class="tab-btn" id="btnDag">Hiển thị lớp cạnh Tiên quyết (DAG)</button>
+          </div>
+          <div class="tree-box" id="dsaTree">
+Data Structures &amp; Algorithms (Root)<br/>
+├── 1. Programming Foundations<br/>
+│   ├── 1.1 Basic Programming → Variables, Operators, Conditionals, Loops<br/>
+│   ├── 1.2 Functions → Definition, Parameters, Return, Scope<br/>
+│   └── 1.3 <strong>Recursion</strong> → Base Case, Recursive Case, Call Stack <span class="ptag">Tiên quyết #1</span><br/>
+├── 2. Algorithm Analysis<br/>
+│   └── 2.1 <strong>Complexity Analysis</strong> → Time, Space, Big O Notation <span class="ptag">Tiên quyết #2</span><br/>
+├── 3. Linear Data Structures<br/>
+│   ├── 3.1 <strong>Array</strong> → 1D Array, Multidimensional Array <span class="ptag">Tiên quyết #3</span><br/>
+│   └── 3.2–3.4 Linked List, Stack, Queue<br/>
+├── 4. Nonlinear Data Structures<br/>
+│   ├── 4.1 Tree → Binary Tree, BST, AVL Tree, Tree Traversal<br/>
+│   └── 4.2 Graph → Directed, Undirected, Weighted, Representation<br/>
+└── 5. Algorithms<br/>
+    ├── 5.1 Searching → Linear Search, <strong>Binary Search</strong> <span class="ptag">Phụ thuộc cả 4 nhánh chéo</span><br/>
+    ├── 5.2 <strong>Sorting</strong> → Bubble, Insertion, Merge Sort, Quick Sort <span class="ptag">Tiên quyết #4</span><br/>
+    └── 5.3 Graph Algorithms → BFS, DFS, Dijkstra's Algorithm, MST
+          </div>
+
+          <h3 class="sec-title">4.3 Ưu điểm, Nhược điểm của Cây tri thức &amp; So sánh 4 cấu trúc</h3>
+          <div class="g2">
+            <div class="card">
+              <h4>5 Ưu điểm của Cây tri thức</h4>
+              <ul class="list">
+                <li>Tổ chức miền tri thức lớn thành các nhánh rõ ràng, tránh rời rạc.</li>
+                <li>Hỗ trợ thiết kế chương trình giảng dạy, phân bổ thời lượng và phát hiện khoảng trống nội dung.</li>
+                <li>Giảm tải nhận thức cho người học khi tiếp cận từ nền tảng đến nâng cao.</li>
+                <li>Cung cấp khung chuẩn để đối chiếu với Learner Model phục vụ cá nhân hóa.</li>
+                <li>Dễ đọc, dễ giải thích và dễ bảo trì cho các môn học ổn định.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h4>6 Nhược điểm của Cây tri thức</h4>
+              <ul class="list">
+                <li>Giới hạn mỗi nút chỉ có 1 nút cha, khó biểu diễn khái niệm thuộc nhiều nhánh (như <em>Recursion</em>).</li>
+                <li>Kém linh hoạt với quan hệ liên ngành (<em>Machine Learning</em> dùng <em>Đại số tuyến tính</em> và <em>Xác suất</em>).</li>
+                <li>Thứ tự nhánh trong cây không phản ánh đầy đủ thứ tự tiên quyết.</li>
+                <li>Cấu trúc khá tĩnh, tốn công cập nhật nếu xây dựng thủ công.</li>
+                <li>Phụ thuộc quan điểm chủ quan của người thiết kế về độ mịn khái niệm.</li>
+                <li>Không tự chứa trạng thái hiểu biết của từng học viên.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="twrap">
+            <table>
+              <thead>
+                <tr><th>Tiêu chí</th><th>Knowledge Tree</th><th><span class="term" data-term="dag">DAG</span></th><th>Knowledge Graph <button class="cite" data-cite="qu2024">[Qu et al., 2024]</button></th><th><span class="term" data-term="concept_map">Concept Map</span> <button class="cite" data-cite="novak2010">[Novak &amp; Cañas, 2010]</button></th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Cấu trúc</strong></td><td>1 Root, mỗi nút 1 cha</td><td>Có hướng, không vòng lặp, nhiều cha</td><td>Mạng lưới nhiều loại nút &amp; cạnh</td><td>Sơ đồ nút nối bằng cụm mệnh đề</td></tr>
+                <tr><td><strong>Đa tiên quyết</strong></td><td>Không thuận tiện</td><td>Hỗ trợ rất tốt</td><td>Hỗ trợ rất tốt</td><td>Có thể biểu diễn</td></tr>
+                <tr><td><strong>Quan hệ chéo</strong></td><td>Hạn chế</td><td>Hỗ trợ</td><td>Hỗ trợ rất tốt</td><td>Hỗ trợ</td></tr>
+                <tr><td><strong>Ứng dụng tối ưu</strong></td><td>Mục lục chương trình, Taxonomy</td><td>Quản lý tiên quyết &amp; lập trình tự học</td><td>Kết nối học liệu, câu hỏi, liên môn</td><td>Trực quan hóa tư duy &amp; tự tổng hợp</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small"><strong>Kiến trúc kết hợp khuyến nghị:</strong> Dùng <strong>Knowledge Tree</strong> tổ chức khung chương trình, bổ sung lớp <strong>DAG</strong> quản lý quan hệ tiên quyết, và mở rộng sang <strong>Knowledge Graph</strong> khi cần liên kết câu hỏi, học liệu và nhiều môn học.</p>
+
+          <h3 class="sec-title" id="sec-4-4">4.4 Quy trình 7 bước &amp; 3 phương pháp xây dựng Cây tri thức</h3>
+          <p>Quy trình chuẩn gồm 7 bước: <em>(1) Xác định miền tri thức → (2) Thu thập nguồn → (3) Trích xuất khái niệm → (4) Dựng phân cấp → (5) Xác định tiên quyết → (6) Kiểm định → (7) Triển khai &amp; cập nhật</em>. Ba phương pháp triển khai chính:</p>
+
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Phương pháp</th><th>Đầu vào (Input)</th><th>Thuật toán / Kỹ thuật chính</th><th>Đầu ra (Output)</th><th>Thách thức chính</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Thủ công (Chuyên gia)</strong></td>
+                  <td>Đề cương (Syllabus), giáo trình, chuẩn đầu ra</td>
+                  <td>Knowledge Decomposition, phỏng vấn chuyên gia, <span class="term" data-term="delphi">Delphi</span>, Card Sorting</td>
+                  <td>Cây tri thức &amp; tiên quyết chuẩn sư phạm</td>
+                  <td>Chủ quan, tốn công, khó mở rộng và bảo trì</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Tự động từ học liệu (NLP / LLM)</strong></td>
+                  <td>Sách PDF, slide, phụ đề bài giảng, văn bản</td>
+                  <td>TF-IDF, TextRank, <span class="term" data-term="ner">NER</span>, chuẩn hóa đồng nghĩa (BST ↔ Binary Search Tree), Prerequisite Discovery <button class="cite" data-cite="pal2020">[Pal et al., 2020]</button>, LLM <button class="cite" data-cite="yang2025">[Yang et al., 2025]</button></td>
+                  <td>Danh mục khái niệm, cây phân cấp &amp; ứng viên tiên quyết kèm điểm tin cậy</td>
+                  <td>Đa nghĩa, ảo giác LLM; thứ tự xuất hiện trong sách chưa đủ chứng minh tiên quyết</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Khai phá dữ liệu học tập</strong></td>
+                  <td>Interaction logs, điểm kiểm tra, Q-matrix</td>
+                  <td><span class="term" data-term="association_rules">Association Rules</span> (Support, Confidence = P(B|A), Lift = P(A,B)/(P(A)P(B))), <span class="term" data-term="bayesian_network">Bayesian Network</span> / COMMAND <button class="cite" data-cite="chen2016">[Chen et al., 2016]</button>, Sequence Mining</td>
+                  <td>Đồ thị phụ thuộc kỹ năng, Prerequisite DAG &amp; Q-matrix hiệu chỉnh</td>
+                  <td>Dữ liệu thưa, log nhiễu, tương quan thống kê không đồng nghĩa tiên quyết</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="dbox">
+            <div class="xs" style="font-weight:600; color:var(--accent);">Quy trình xây dựng Lai (Hybrid Construction — Khuyến nghị thực tế)</div>
+            <div class="frow">
+              <div class="fnode">Chuyên gia tạo khung gốc</div>
+              <span class="farr">→</span>
+              <div class="fnode">NLP / LLM mở rộng từ học liệu</div>
+              <span class="farr">→</span>
+              <div class="fnode hi">Chuyên gia kiểm duyệt</div>
+              <span class="farr">→</span>
+              <div class="fnode">Dữ liệu học tập hiệu chỉnh tiên quyết</div>
+            </div>
+          </div>
+
+          <h3 class="sec-title" id="sec-4-5">4.5 Trọng tâm: So sánh Cây tri thức vs. Vòng đời Quản lý Tri thức (KMLC)</h3>
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Tiêu chí</th><th>Cây tri thức (Knowledge Tree)</th><th>Vòng đời Quản lý Tri thức (KMLC)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Bản chất</strong></td><td><strong>Cấu trúc dữ liệu phân cấp</strong> (bản đồ biểu diễn tri thức)</td><td><strong>Mô hình quy trình vận hành</strong> quản lý toàn bộ dòng chảy tri thức</td></tr>
+                <tr><td><strong>Câu hỏi cốt lõi</strong></td><td><em>Tri thức được tổ chức và phân cấp như thế nào?</em></td><td><em>Tri thức được tạo, kiểm duyệt, lưu trữ, dùng và cập nhật ra sao?</em></td></tr>
+                <tr><td><strong>Phạm vi</strong></td><td>Nội dung của một môn học hoặc chương trình đào tạo</td><td>Toàn bộ hoạt động quản trị tri thức, nguồn, phiên bản và phản hồi</td></tr>
+                <tr><td><strong>Tính động / tĩnh</strong></td><td>Tĩnh / bán tĩnh (ảnh chụp cấu trúc tại một phiên bản)</td><td>Động, tuần hoàn và vận hành liên tục</td></tr>
+                <tr><td><strong>Đầu vào</strong></td><td>Knowledge Concepts, Taxonomy, Syllabus, chuyên gia</td><td>Nhu cầu tri thức, học liệu, chuyên gia, dữ liệu tương tác học viên</td></tr>
+                <tr><td><strong>Đầu ra</strong></td><td>Các nút khái niệm, phân cấp cha–con và liên kết học liệu</td><td>Tri thức đã kiểm định, chuẩn hóa, phân phối và cải tiến theo phiên bản</td></tr>
+                <tr><td><strong>Vai trò cá nhân hóa</strong></td><td>Cung cấp bản đồ Domain Model để đối chiếu năng lực học viên</td><td>Bảo đảm bản đồ tri thức và kho học liệu luôn chính xác, không lỗi thời</td></tr>
+                <tr><td><strong>Cách cập nhật</strong></td><td>Thao tác cấu trúc: thêm/sửa/xóa nút và cạnh phân cấp</td><td>Chạy quy trình đánh giá, bổ sung, tái mã hóa và loại bỏ bài cũ</td></tr>
+                <tr><td><strong>Thành phần phần mềm</strong></td><td>Database Schema, Tree/Graph Service, Taxonomy API</td><td>Admin CMS, Quy trình phê duyệt (Approval Workflow), Version Control</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small"><strong>Mối quan hệ tương hỗ hai chiều:</strong> KMLC tạo lập, kiểm duyệt và duy trì Cây tri thức (ở bước <em>Capture – Codification – Organization</em>); ngược lại, Cây tri thức giúp KMLC định vị nhanh tài liệu mới và cung cấp bản đồ cho hệ thống học tập, rồi dữ liệu phản hồi từ người học quay ngược về KMLC để đánh giá và cập nhật <button class="cite" data-cite="shongwe2016">[Shongwe, 2016]</button>.</p>
+        </section>
+
+        <!-- ==================== CHƯƠNG 5 ==================== -->
+        <section class="chapter" id="sec-ch5" data-nav="Chương 5. Dữ liệu lớn & Bất đồng bộ">
+          <div class="kicker">Chương 5</div>
+          <h2 class="ch-title">Tiền xử lý Dữ liệu lớn, Dị thể &amp; Không đồng bộ</h2>
+
+          <h3 class="sec-title" id="sec-5-1">5.1 Giải mã 3 chiều của dữ liệu dị thể &amp; bất đồng bộ</h3>
+          <p>Hợp nhất dữ liệu học tập không phải là ép mọi đại lượng (điểm thi, thời gian xem video, bài luận) về một con số rồi lấy trung bình. Bài toán gồm 3 chiều độc lập cần tầng xử lý riêng <button class="cite" data-cite="mu2020">[Mu et al., 2020]</button>:</p>
+
+          <h4 class="sub-title">Chiều 1: Scale / Unit Heterogeneity (Khác đơn vị &amp; thang đo)</h4>
+          <p>Cùng một học viên nhưng điểm Toán là <code>8.5/10</code>, thời gian học là <code>3.600 giây</code>, số lượt click là <code>150 lần</code>, tỷ lệ xem video là <code>85%</code>. Nếu tính khoảng cách Euclidean trực tiếp giữa học viên A (8đ, 3600s) và B (9đ, 5400s): <strong>d = √((9−8)² + (5400−3600)²) ≈ 1800.0003</strong> — chênh lệch thời gian lấn át 99.99% khoảng cách, khiến điểm số trở nên vô nghĩa với các thuật toán nhạy khoảng cách.</p>
+
+          <h4 class="sub-title">Chiều 2: Structural &amp; Modal Heterogeneity (Khác định dạng, schema &amp; modality)</h4>
+          <p>Dữ liệu nằm rải rác ở CSV bảng điểm, JSON log click, SQL hồ sơ, PDF bài luận. Ngay cả cùng định dạng JSON, hai hệ thống vẫn khác tên trường và thang điểm:</p>
+          <div class="g2">
+            <div class="code-box" style="margin:0;">// Nguồn A (Hệ thống thi)
+{ "student_id": "SV001",
+  "math_score": 8.5,
+  "exam_date": "2026-11-15" }</div>
+            <div class="code-box" style="margin:0;">// Nguồn B (Nền tảng bài tập)
+{ "learner_code": "SV001",
+  "score": 85,
+  "assessment_time": "2026-11-15" }</div>
+          </div>
+
+          <h4 class="sub-title">Chiều 3: Temporal Asynchrony (Khác tần suất &amp; độ trễ thời gian)</h4>
+          <p>Điểm thi chốt theo tháng/kỳ, trong khi log click và xem video đổ về liên tục và dễ bị trễ khi mất mạng. Bắt buộc phân biệt 3 mốc thời gian (<span class="term" data-term="event_time">Event-time vs. Ingestion-time</span>): <strong>Event-time</strong> (lúc học viên thao tác thật: 09:05), <strong>Ingestion-time</strong> (lúc server nhận được do rớt mạng: 09:20), và <strong>Processing-time</strong> (lúc hệ thống xử lý: 09:21). Dùng sai Ingestion-time sẽ đảo lộn thứ tự học tập (biến <em>Xem video 09:00 → Làm bài 09:05 → Hỏi diễn đàn 09:10</em> thành <em>Xem video → Hỏi diễn đàn → Làm bài 09:20</em>).</p>
+
+          <h3 class="sec-title" id="sec-5-2">5.2 Cơ chế Tiền xử lý chuyên sâu &amp; Mô phỏng Chuẩn hóa</h3>
+          <ul class="list">
+            <li><strong>Xử lý khuyết thiếu (<span class="term" data-term="imputation">Imputation</span>):</strong> Phân biệt 3 cơ chế <span class="term" data-term="mcar_mar_mnar">MCAR / MAR / MNAR</span> <button class="cite" data-cite="emmanuel2021">[Emmanuel et al., 2021]</button>. Không bao giờ mặc định chưa thi = 0 điểm. Dùng Mean, Median (tốt cho thời gian học lệch phải), Group-wise, KNN hoặc MICE, và luôn lưu thêm biến cờ <span class="term" data-term="missingness_mask">missingness_mask</span> (0/1).</li>
+            <li><strong>Ngoại lệ &amp; Trùng lặp:</strong> Tách bạch lỗi nghiệp vụ (điểm 105/10), ngoại lệ thống kê và hành vi hiếm hợp lệ; dùng <span class="term" data-term="iqr_isoforest">IQR / Z-score / Isolation Forest / LOF</span>. Khử trùng lặp (<span class="term" data-term="deduplication">Deduplication</span>) bằng khóa <code>(source_id, event_id)</code> hoặc <em>Event Fingerprint</em> theo nguyên tắc <span class="term" data-term="idempotency">Idempotency</span>.</li>
+            <li><strong>Chuẩn hóa đơn vị &amp; thang đo (<span class="term" data-term="scaling">Scaling</span>):</strong> Phân biệt đổi đơn vị vật lý (°F → °C, giây → phút) với chuẩn hóa thống kê <button class="cite" data-cite="sklearn_docs">[Scikit-learn Docs]</button>. <strong>Nguyên tắc chống <span class="term" data-term="data_leakage">Data Leakage</span>:</strong> mọi tham số chuẩn hóa chỉ được fit trên tập huấn luyện.</li>
+          </ul>
+
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Kỹ thuật chuẩn hóa</th><th>Công thức</th><th>Phạm vi áp dụng tối ưu</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Min-Max Scaling</strong></td><td class="mono">x' = (x − x<sub>min</sub>) / (x<sub>max</sub> − x<sub>min</sub>)</td><td>Đưa về [0, 1]; tốt cho điểm thi cố định thang đo; nhạy với ngoại lệ</td></tr>
+                <tr><td><strong>Z-score Standardization</strong></td><td class="mono">z = (x − μ) / σ</td><td>Trung bình 0, độ lệch chuẩn 1; so sánh vị trí học viên so với mặt bằng lớp</td></tr>
+                <tr><td><strong><span class="term" data-term="robust_scaling">Robust Scaling</span></strong></td><td class="mono">x' = (x − Median) / IQR</td><td>Chống nhiễu cực trị tốt; lý tưởng cho thời gian xem video và clickstream</td></tr>
+                <tr><td><strong><span class="term" data-term="log_transform">Log Transform</span></strong></td><td class="mono">x' = ln(1 + x)</td><td>Nén phân phối lệch phải (tổng thời gian học, số lần click)</td></tr>
+                <tr><td><strong>Quantile / Rank</strong></td><td class="mono">u = F<sub>X</sub>(x), z = G<sup>−1</sup>(u)</td><td>Chuyển về phân vị (percentile) khi phân phối giữa các lớp rất lệch</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Interactive Normalization Simulator -->
+          <div class="sim-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <h4 style="margin:0; color:var(--accent);">Trình mô phỏng Chuẩn hóa Đơn vị (Tương tác trực tiếp)</h4>
+              <div class="seg" id="simSeg">
+                <button class="seg-btn active" data-m="sensor">Cảm biến °C &amp; %</button>
+                <button class="seg-btn" data-m="edu">2 Học viên (Điểm &amp; Giây)</button>
+              </div>
+            </div>
+            <div id="simSensor">
+              <p class="xs" style="margin-bottom:8px;">Không đổi °C thành %; chuẩn hóa riêng từng trục (Nhiệt độ 15–35°C, Độ ẩm 20–100%) về cùng không gian [0, 1]:</p>
+              <div class="srow">
+                <span style="min-width:100px;">Nhiệt độ (°C):</span>
+                <input type="range" id="sTemp" min="15" max="35" step="0.5" value="25" />
+                <span class="mono" id="sTempV" style="min-width:56px; text-align:right;">25.0°C</span>
+              </div>
+              <div class="srow">
+                <span style="min-width:100px;">Độ ẩm (%):</span>
+                <input type="range" id="sHum" min="20" max="100" step="1" value="60" />
+                <span class="mono" id="sHumV" style="min-width:56px; text-align:right;">60%</span>
+              </div>
+              <div class="sim-out" id="sVecOut">Vector chung X = [ 0.50 , 0.50 ]</div>
+            </div>
+            <div id="simEdu" style="display:none;">
+              <p class="xs" style="margin-bottom:8px;">Kéo thanh trượt để thấy khoảng cách Euclidean giữa 2 học viên A &amp; B (Điểm 0–10, Thời gian 0–7200s) trước và sau chuẩn hóa:</p>
+              <div class="g2" style="margin:0; gap:10px;">
+                <div>
+                  <div class="srow"><span style="min-width:85px;">SV A (Điểm):</span><input type="range" id="eA1" min="0" max="10" step="0.5" value="8" /><span class="mono" id="eA1V" style="min-width:44px; text-align:right;">8.0</span></div>
+                  <div class="srow"><span style="min-width:85px;">SV A (Giây):</span><input type="range" id="eA2" min="0" max="7200" step="120" value="3600" /><span class="mono" id="eA2V" style="min-width:44px; text-align:right;">3600</span></div>
+                </div>
+                <div>
+                  <div class="srow"><span style="min-width:85px;">SV B (Điểm):</span><input type="range" id="eB1" min="0" max="10" step="0.5" value="9" /><span class="mono" id="eB1V" style="min-width:44px; text-align:right;">9.0</span></div>
+                  <div class="srow"><span style="min-width:85px;">SV B (Giây):</span><input type="range" id="eB2" min="0" max="7200" step="120" value="5400" /><span class="mono" id="eB2V" style="min-width:44px; text-align:right;">5400</span></div>
+                </div>
+              </div>
+              <div class="sim-out" id="eDistOut"></div>
+            </div>
+          </div>
+
+          <ul class="list">
+            <li><strong>Đồng bộ cấu trúc &amp; ngữ nghĩa:</strong> Dùng <span class="term" data-term="schema_matching">Schema Matching</span> <button class="cite" data-cite="rahm2001">[Rahm &amp; Bernstein, 2001]</button> quy tên trường về chuẩn chung, <span class="term" data-term="identity_stitching">Identity Stitching</span> <button class="cite" data-cite="binette2022">[Binette &amp; Steorts, 2022]</button> gộp mã tài khoản nhiều hệ thống về 1 <code>learner_id</code> giả danh bảo mật, tạo đặc trưng hành vi từ log video/bài tập và mã hóa bài luận PDF thành vector <span class="term" data-term="embedding">Dense Embedding</span>.</li>
+          </ul>
+          <div class="code-box">// Mẫu Canonical Learning Event thống nhất (kèm Provenance &amp; Timestamp)
+{
+  "learner_id": "L0001",          "event_id": "EVT001",
+  "source_system": "LMS",         "event_type": "video_complete",
+  "concept_id": "MATH_LIN_EQ",    "event_time": "2026-11-15T09:10:00Z",
+  "ingestion_time": "2026-11-15T09:10:04Z", "data_quality": "valid"
+}</div>
+
+          <h3 class="sec-title" id="sec-5-3">5.3 Phân tích 4 chiến lược Hợp nhất Dữ liệu (<span class="term" data-term="data_fusion">Data Fusion</span>)</h3>
+          <p>Sau khi chuẩn hóa, 4 chiến lược hợp nhất giúp kết hợp nhiều nguồn dữ liệu thành một biểu diễn hoặc dự đoán thống nhất <button class="cite" data-cite="mu2020">[Mu et al., 2020]</button>:</p>
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Chiến lược</th><th>Cơ chế hoạt động</th><th>Ưu điểm</th><th>Nhược điểm &amp; Độ nhạy thiếu dữ liệu</th><th>Khi nào áp dụng</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Early Fusion</strong> (Feature-level)</td><td>Nối trực tiếp các vector đặc trưng đã chuẩn hóa ngay đầu vào</td><td>Đơn giản, học trực tiếp tương tác đặc trưng</td><td>Đòi hỏi đồng bộ chặt; nhạy cảm cao khi thiếu 1 nguồn</td><td>Ghép điểm thi &amp; chỉ số hành vi đã gom cùng kỳ</td></tr>
+                <tr><td><strong>Intermediate / Joint</strong> (Representation)</td><td>Mỗi nguồn qua Encoder riêng rồi gộp bằng Concat hoặc <span class="term" data-term="attention">Attention</span></td><td>Xử lý tốt dữ liệu rất khác loại (điểm + văn bản + chuỗi)</td><td>Mô hình phức tạp; cần Masking khi thiếu modality</td><td>Xây dựng Multimodal Learner Model chuyên sâu</td></tr>
+                <tr><td><strong>Late Fusion</strong> (Decision-level)</td><td>Mỗi nguồn chạy 1 model độc lập rồi gộp dự đoán (Weighted Avg / Stacking)</td><td>Dễ thay thế nhánh; vẫn chạy tốt khi mất 1 nguồn</td><td>Không học được tương tác sâu ở tầng đặc trưng</td><td>Các hệ thống nguồn độc lập, hay gián đoạn</td></tr>
+                <tr style="background:var(--accent-soft);"><td><strong>Hybrid Fusion</strong></td><td>Early cho bảng số định kỳ + Joint cho Text/Video + Late cho quyết định cuối</td><td>Tận dụng ưu điểm cả 3 tầng, linh hoạt cao</td><td>Thiết kế và kiểm soát phiên bản phức tạp nhất</td><td><strong>Khuyến nghị cho hệ thống giáo dục quy mô lớn</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" id="sec-5-4">5.4 Trọng tâm: Giải quyết 3 kịch bản kết hợp thời gian</h3>
+          <div id="tsContainer">
+            <div class="tab-bar-wrap">
+              <div class="tabs" data-tg="ts">
+                <button class="tab-btn active" data-t="t1">1. Đồng bộ + Đồng bộ</button>
+                <button class="tab-btn" data-t="t2">2. Đồng bộ + Bất đồng bộ</button>
+                <button class="tab-btn" data-t="t3">3. Bất đồng bộ + Bất đồng bộ</button>
+              </div>
+              <button class="tab-btn" id="btnExpandTs">Xem cả 3 kịch bản</button>
+            </div>
+
+            <div class="tpanel active" data-tg="ts" data-p="t1">
+              <div class="card-soft">
+                <h4>Kịch bản 1: Sync + Sync (Ví dụ: điểm Toán, Lý, Hóa định kỳ theo tháng)</h4>
+                <p class="small">Ghép trực tiếp bằng <strong>Key-based Join</strong> theo khóa <code>(learner_id, period_id)</code>. Khi lệch chu kỳ (tuần vs. tháng), dùng <span class="term" data-term="resampling">Resampling</span> đưa về cùng lưới thời gian. Chỉ dùng <strong>Forward-fill</strong> cho thuộc tính ổn định (lớp học, chuyên ngành) và <strong>Linear Interpolation</strong> cho biến tiến độ liên tục — tuyệt đối không nội suy điểm của bài thi chưa diễn ra.</p>
+              </div>
+            </div>
+            <div class="tpanel" data-tg="ts" data-p="t2">
+              <div class="card-soft">
+                <h4>Kịch bản 2: Sync + Async (Ví dụ: log click/video liên tục gắn vào mốc thi định kỳ)</h4>
+                <p class="small">Chọn ngày thi <em>T<sub>k</sub></em> làm mốc neo (<strong>Anchor-based Alignment</strong>), gom toàn bộ sự kiện học tập trong cửa sổ nhìn lại <code>[T<sub>k</sub> − W, T<sub>k</sub>)</code> (ví dụ 7 ngày trước thi) bằng <span class="term" data-term="windowing">Tumbling Window</span> (không chồng lấn) hoặc <strong>Sliding Window</strong> (trượt chồng lấn). Dùng <span class="term" data-term="as_of_join">As-of Join</span> ghép trạng thái hồ sơ gần nhất trước thi để chống rò rỉ dữ liệu tương lai, kết hợp <span class="term" data-term="time_decay">Time-decay Weighting</span> <code>w<sub>i</sub> = e<sup>−λ(T<sub>k</sub> − t<sub>i</sub>)</sup></code> và <span class="term" data-term="watermark">Event-time Watermark</span> <button class="cite" data-cite="flink_docs">[Flink Docs]</button> để hứng dữ liệu đến trễ.</p>
+              </div>
+            </div>
+            <div class="tpanel" data-tg="ts" data-p="t3">
+              <div class="card-soft">
+                <h4>Kịch bản 3: Async + Async (Ví dụ: xem video + làm bài tập + hỏi diễn đàn phát sinh ngẫu nhiên)</h4>
+                <p class="small">Bọc mọi sự kiện vào <strong>Common Event Schema</strong> và sắp xếp theo Event-time. Gom phiên học bằng <strong>Session Window</strong> (ngắt phiên theo khoảng thời gian không hoạt động), thực hiện <strong>Stream-to-stream Join</strong> (ví dụ: xem Video A → làm Bài tập A), theo dõi Watermark từng nguồn <code>W<sub>j</sub> = M<sub>j</sub> − L<sub>j</sub></code>. Ở tầng mô hình học sâu, dùng <strong>Time-aware Attention</strong> (bổ sung bias khoảng cách thời gian Δt) hoặc <span class="term" data-term="neural_ode">Neural ODE</span> <code>dh(t)/dt = f<sub>θ</sub>(h(t), t)</code> mô hình hóa trạng thái biến đổi liên tục giữa các quan sát không đều <button class="cite" data-cite="rubanova2019">[Rubanova et al., 2019]</button>.</p>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="sec-title" id="sec-5-5">5.5 Kiến trúc Pipeline Dữ liệu lớn</h3>
+          <div class="g2">
+            <div class="card small">
+              <strong><span class="term" data-term="etl_elt">ETL vs. ELT</span> &amp; <span class="term" data-term="bronze_silver_gold">Bronze–Silver–Gold</span>:</strong> Ưu tiên ELT (kèm kiểm tra nhẹ ở đầu vào) để lưu nguyên bản ở tầng <strong>Bronze</strong>, làm sạch &amp; chuẩn Event-time ở <strong>Silver</strong>, và xuất bảng đặc trưng ở <strong>Gold</strong> <button class="cite" data-cite="delta_docs">[Delta Lake Docs]</button>.
+            </div>
+            <div class="card small">
+              <strong><span class="term" data-term="lambda_kappa">Lambda vs. Kappa</span> &amp; <span class="term" data-term="feature_store">Feature Store</span>:</strong> Kết hợp ưu điểm Batch/Stream, dùng <span class="term" data-term="kafka_spark_flink">Kafka + Spark + Flink</span> <button class="cite" data-cite="kafka_docs">[Kafka]</button> <button class="cite" data-cite="spark_docs">[Spark]</button> và Feast Feature Store <button class="cite" data-cite="feast_docs">[Feast]</button> để bảo đảm <em>Point-in-time Correctness</em> giữa Offline Training và Online Serving.
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:14px 0 8px 0;">
+            <div class="seg" id="pipeSeg">
+              <button class="seg-btn active" data-pm="big">Cấu hình Quy mô lớn (Big Data Production)</button>
+              <button class="seg-btn" data-pm="lite">Cấu hình Gọn nhẹ khởi đầu (Pragmatic MVP)</button>
+            </div>
+            <span class="xs">Chuyển đổi để so sánh hai mức độ triển khai</span>
+          </div>
+
+          <div id="pipeBig" class="tpanel active">
+            <div class="dbox">
+              <div class="frow">
+                <div class="fnode"><strong>Apache Kafka</strong><br/><span class="xs">Thu luồng sự kiện</span></div>
+                <span class="farr">→</span>
+                <div class="fnode hi"><strong>Delta Lakehouse</strong><br/><span class="xs">Bronze / Silver / Gold</span></div>
+                <span class="farr">→</span>
+                <div class="fnode hi"><strong>Spark + Flink</strong><br/><span class="xs">Batch + Stream Watermark</span></div>
+                <span class="farr">→</span>
+                <div class="fnode"><strong>Feature Store</strong><br/><span class="xs">Feast Offline/Online</span></div>
+                <span class="farr">→</span>
+                <div class="fnode"><strong>Hybrid Fusion</strong><br/><span class="xs">Learner Model &amp; KG</span></div>
+              </div>
+            </div>
+          </div>
+          <div id="pipeLite" class="tpanel">
+            <div class="dbox">
+              <div class="frow">
+                <div class="fnode"><strong>Ingestion API</strong><br/><span class="xs">+ Message Queue nhẹ</span></div>
+                <span class="farr">→</span>
+                <div class="fnode hi"><strong>Kho tập trung</strong><br/><span class="xs">PostgreSQL + Object Storage</span></div>
+                <span class="farr">→</span>
+                <div class="fnode hi"><strong>Micro-batch</strong><br/><span class="xs">Python / dbt định kỳ</span></div>
+                <span class="farr">→</span>
+                <div class="fnode"><strong>Cache</strong><br/><span class="xs">Redis (trạng thái)</span></div>
+                <span class="farr">→</span>
+                <div class="fnode"><strong>KT / Rule</strong><br/><span class="xs">Độ trễ thấp</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-accent small">
+            <strong>5 nguyên tắc kỹ thuật bắt buộc:</strong> (1) Không đánh đồng chuẩn hóa [0,1] với đồng nhất ngữ nghĩa; (2) Không dùng Ingestion-time thay cho Event-time; (3) Không biến dữ liệu thiếu thành 0; (4) Không ép mọi modality vào cùng 1 mô hình ngay từ đầu; (5) Tuyệt đối kiểm soát <em>Point-in-time</em> để không rò rỉ dữ liệu tương lai.
+          </div>
+        </section>
+
+        <!-- ==================== CHƯƠNG 6 ==================== -->
+        <section class="chapter" id="sec-ch6" data-nav="Chương 6. Bộ dữ liệu & End-to-End">
+          <div class="kicker">Chương 6</div>
+          <h2 class="ch-title">Bộ dữ liệu Công khai Quy mô lớn &amp; Kiến trúc Tổng thể (End-to-End)</h2>
+
+          <h3 class="sec-title">6.1 Nguyên tắc đọc số liệu benchmark</h3>
+          <p>Khi đối chiếu các bộ dữ liệu giáo dục lớn, cần tránh 4 bẫy đếm số liệu phổ biến: (1) không cộng dồn số người học giữa 4 tầng KT1–KT4 của EdNet vì chúng là các tập lồng nhau; (2) phân biệt <code>exercise</code> (nhóm bài tập) với <code>problem</code> (câu hỏi lẻ) trong MOOCCubeX; (3) phân biệt số lượt ghi danh (32.593) với số cá nhân duy nhất (~28.785) trong OULAD; và (4) ghi rõ năm học phiên bản khi dùng ASSISTments.</p>
+
+          <h3 class="sec-title" id="sec-6-2">6.2 Bảng so sánh 6 bộ dữ liệu giáo dục quy mô lớn</h3>
+          <div class="twrap">
+            <table>
+              <thead>
+                <tr><th>Bộ dữ liệu</th><th>Quy mô người học &amp; tương tác</th><th>Định dạng &amp; Thời gian</th><th>Cây tri thức / Tiên quyết</th><th>Độ phức tạp &amp; Bài toán phù hợp</th></tr>
+              </thead>
+              <tbody>
+                <tr class="crow" data-cite="choi2019">
+                  <td><strong>EdNet</strong></td><td>784.309 người học · 131.4M hành động (KT1: 95.3M)</td><td>CSV theo học viên; Unix ms &amp; elapsed time</td><td>Question–KC; không có prerequisite chuẩn</td><td><strong>Rất cao.</strong> Large-scale KT, Multi-behavior KT</td>
+                </tr>
+                <tr class="crow" data-cite="yu2021" style="background:var(--accent-soft);">
+                  <td><strong>MOOCCubeX</strong></td><td>3.33M người học · &gt;296M hành vi · 637K concepts</td><td>JSON + TXT; video heartbeat 5s + sự kiện</td><td><strong>Có Concept Graph &amp; Prerequisite (Math/Psy/CS)</strong></td><td><strong>Rất cao.</strong> KG-based KT, Personalized Learning Path</td>
+                </tr>
+                <tr class="crow" data-cite="chang2015">
+                  <td><strong>Junyi Academy</strong></td><td>247.606 người học · 25.9M bản ghi (DataShop #1198)</td><td>CSV; Unix microseconds &amp; time_taken</td><td><strong>Cây Area–Topic–Exercise + Prerequisite</strong></td><td><strong>TB–Cao.</strong> Prerequisite Discovery, Exercise Sequencing</td>
+                </tr>
+                <tr class="crow" data-cite="feng2009">
+                  <td><strong>ASSISTments</strong></td><td>09–10: 4.2K SV (346K) · 12–13: 46.6K SV (6.1M)</td><td>CSV nhiều phiên bản; order_id, duration</td><td>Ánh xạ Question–Skill</td><td><strong>Trung bình.</strong> Benchmark KT truyền thống (BKT, DKT, AKT)</td>
+                </tr>
+                <tr class="crow" data-cite="kuzilek2017">
+                  <td><strong>OULAD</strong></td><td>32.593 lượt ghi danh · 10.65M log VLE</td><td>7 file CSV quan hệ; ngày tương đối</td><td>Course–Resource; không có bộ KC chuẩn</td><td><strong>TB–Cao.</strong> Dự báo kết quả &amp; nguy cơ bỏ học</td>
+                </tr>
+                <tr class="crow" data-cite="liu2023">
+                  <td><strong>XES3G5M</strong></td><td>18.066 người học · 5.55M tương tác · 865 KC</td><td>CSV + JSON + ảnh; thiếu end timestamp</td><td><strong>Có sẵn cây KC</strong> (cần kiểm định nếu dùng tiên quyết)</td><td><strong>TB–Cao.</strong> Hierarchical KT, Auxiliary-info KT</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" id="sec-6-3">6.3 Phân tích chuyên sâu thực chiến: MOOCCubeX</h3>
+          <p><strong>MOOCCubeX</strong> <button class="cite" data-cite="yu2021">[Yu et al., 2021]</button> là hình mẫu tiêu biểu cho bài toán dữ liệu giáo dục dị thể, tổ chức thành 5 lớp tệp JSON/TXT: (1) <em>Course &amp; Learning Resources</em> (<code>course.json</code>, <code>video.json</code>, <code>problem.json</code>, ánh xạ <code>video_id-ccid.txt</code>), (2) <em>Student Behavioral Logs</em> (<code>user-video.json</code> với 154.3M heartbeat chu kỳ 5 giây, <code>user-problem.json</code>, hỏi đáp Xiaomu), (3) <em>Fine-grained Concept Graph</em> (637.572 khái niệm), (4) <em>Prerequisite Graph</em> (Toán, Tâm lý, KHMT) và (5) <em>Discussion &amp; External Knowledge</em>.</p>
+          <ul class="list">
+            <li><strong>Quy trình 3 bước dựng Concept &amp; Prerequisite:</strong> Trích ứng viên từ phụ đề video bằng Phrase Mining + Entity Linking + RoBERTa NER (ngưỡng tin cậy 0.85) → Lọc nhiễu bằng BERT embeddings + K-means (15 cụm/khóa học) → Phát hiện tiên quyết kết hợp mô hình văn bản/đồ thị với chuyên gia duyệt và loại bỏ chu trình.</li>
+            <li><strong>Đồng bộ 3 mốc thời gian &amp; Tách tín hiệu học tập:</strong> Khớp <strong>wall-clock timestamp</strong> (giờ học thật), <strong>media timestamp</strong> (vị trí video từ heartbeat 5s) và <strong>subtitle timestamp</strong> (mốc phụ đề) giúp tách bạch <span class="term" data-term="exposure_vs_assessment">Knowledge Exposure</span> (xem bài giảng) với <strong>Knowledge Assessment</strong> (làm bài tập) — như mô hình DHGKT <button class="cite" data-cite="ren2026">[Ren et al., 2026]</button> chia dữ liệu tuần tự 70/10/20 và chỉ ra thực tế độ phủ ánh xạ problem–concept không đồng đều giữa các khóa học.</li>
+          </ul>
+
+          <h3 class="sec-title" id="sec-6-4">6.4 Kiến trúc Hệ thống Tổng thể (End-to-End Architecture)</h3>
+          <p>Bấm vào từng khối trong 4 khối bên dưới để xem chi tiết Đầu vào, Xử lý, Đầu ra và Chỉ số đánh giá riêng cho từng khối:</p>
+          <div class="g4" id="e2eGrid">
+            <div class="e2e-card active" data-e="1">
+              <div class="pillar-n">KHỐI 01</div>
+              <div class="pillar-t">Tiền xử lý &amp; Hợp nhất</div>
+              <div class="pillar-d">Chuẩn hóa đa nguồn, Event-time, Identity Stitching.</div>
+            </div>
+            <div class="e2e-card" data-e="2">
+              <div class="pillar-n">KHỐI 02</div>
+              <div class="pillar-t">Quản lý Vòng đời (KMLC)</div>
+              <div class="pillar-d">Thu nhận, kiểm duyệt, lưu trữ, quản lý phiên bản.</div>
+            </div>
+            <div class="e2e-card" data-e="3">
+              <div class="pillar-n">KHỐI 03</div>
+              <div class="pillar-t">Cây tri thức &amp; DAG</div>
+              <div class="pillar-d">Trích xuất khái niệm, phát hiện tiên quyết &amp; chống chu trình.</div>
+            </div>
+            <div class="e2e-card" data-e="4">
+              <div class="pillar-n">KHỐI 04</div>
+              <div class="pillar-t">Năng lực &amp; Lộ trình</div>
+              <div class="pillar-d">Theo dõi năng lực (KT/CDM) &amp; tối ưu lộ trình cá nhân.</div>
+            </div>
+          </div>
+
+          <div class="dbox" style="padding:10px 14px;">
+            <div class="small" style="color:var(--accent); font-weight:500;">2 Vòng phản hồi khép kín: (1) Kết quả làm bài cập nhật Learner State tức thì; (2) Phản hồi dài hạn quay về KMLC để rà soát học liệu và cập nhật phiên bản Cây/DAG.</div>
+          </div>
+
+          <div class="twrap">
+            <table>
+              <thead><tr><th>Khối đang chọn</th><th>Đầu vào (Input)</th><th>Xử lý chính</th><th>Đầu ra (Output)</th><th>Chỉ số đánh giá (Metrics)</th></tr></thead>
+              <tbody id="e2eTbody"></tbody>
+            </table>
+          </div>
+
+          <p class="small"><strong>Nguyên tắc đánh giá 2 cấp:</strong> (1) <em>Offline Evaluation</em> kiểm định độc lập chất lượng dữ liệu, đồ thị và dự đoán KT trên tập train/val/test chia theo thời gian; (2) <em>Simulation / Controlled Human Study</em> đánh giá mức tăng kiến thức thực tế (<em>Learning Gain</em>) và khả năng ghi nhớ trễ (<em>Delayed Retention</em>) — không đánh giá lộ trình học chỉ bằng AUC.</p>
+        </section>
+
+        <!-- ==================== TÀI LIỆU THAM KHẢO ==================== -->
+        <section class="chapter" id="sec-refs" data-nav="Tài liệu tham khảo (47 nguồn)">
+          <div class="kicker">Danh mục dẫn chứng</div>
+          <h2 class="ch-title">Tài liệu Tham khảo &amp; Nguồn Công khai (47 nguồn)</h2>
+          <p class="small">Toàn bộ 47 tài liệu khoa học và tài liệu kỹ thuật chính thức dưới đây đều sử dụng đường dẫn công khai (Open Access / arXiv / Proceedings / Official Docs).</p>
+
+          <div class="tab-bar-wrap">
+            <div class="tabs" id="refTabs">
+              <button class="tab-btn active" data-rc="all">Tất cả (47)</button>
+              <button class="tab-btn" data-rc="als">Adaptive &amp; KT</button>
+              <button class="tab-btn" data-rc="km">KM &amp; KMS</button>
+              <button class="tab-btn" data-rc="r2426">2024–2026</button>
+              <button class="tab-btn" data-rc="tree">Cây &amp; Tiên quyết</button>
+              <button class="tab-btn" data-rc="data">Tiền xử lý &amp; Fusion</button>
+              <button class="tab-btn" data-rc="ds">Bộ dữ liệu &amp; Hạ tầng</button>
+            </div>
+            <input type="text" class="search-in" id="refSearch" placeholder="Tìm tác giả, năm, tên bài..." />
+          </div>
+
+          <div id="refList" style="display:flex; flex-direction:column; gap:9px;"></div>
+        </section>
+
+      </article>
+    </main>
+  </div>
+
+  <!-- Right Drawer -->
+  <div class="d-bg" id="dBg"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="d-head">
+      <div>
+        <div class="d-type" id="dType">KHÁI NIỆM</div>
+        <div class="d-title" id="dTitle">Tiêu đề</div>
+      </div>
+      <button class="xbtn" id="btnCloseD" aria-label="Đóng">×</button>
+    </div>
+    <div class="d-body" id="dBody"></div>
+    <div class="d-foot" id="dFoot"></div>
+  </aside>
+
+  <!-- Quick Index Modal (Shortcut: E) -->
+  <div class="m-bg" id="mBg">
+    <div class="m-box">
+      <div class="m-head">
+        <h3 style="margin:0; font-size:16px;">Tra cứu nhanh Từ điển Thuật ngữ &amp; Dẫn chứng</h3>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="text" class="search-in" id="modalSearch" placeholder="Gõ thuật ngữ hoặc tác giả..." />
+          <button class="xbtn" id="btnCloseM" aria-label="Đóng">×</button>
+        </div>
+      </div>
+      <div class="m-body" id="mBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==================== 68+ CONCEPTS DICTIONARY ==================== */
+    const CONCEPTS = {
+      als: { title: "Adaptive Learning System (ALS)", desc: "Hệ thống học tập tự động điều chỉnh nội dung, thứ tự bài học, độ khó và tốc độ dựa trên năng lực thực tế của từng người học.", ex: "Tự động bỏ qua bài Biến cho người đã biết, quay lại ôn Biểu thức logic cho người còn yếu.", sec: "sec-1-1" },
+      ers: { title: "Educational Recommender System (ERS)", desc: "Hệ thống gợi ý khóa học hoặc tài liệu chủ yếu dựa trên sở thích và hành vi tương tự của người dùng khác.", ex: "Gợi ý khóa học Python cơ bản vì người dùng vừa xem video giới thiệu lập trình.", sec: "sec-1-1" },
+      its: { title: "Intelligent Tutoring System (ITS)", desc: "Hệ thống gia sư thông minh hỗ trợ kèm cặp 1-1 tới từng bước giải bên trong mỗi bài tập thông qua Step Loop và Task Loop.", ex: "Chỉ ra đúng dòng code sai chỉ số mảng và đưa gợi ý sửa từng bước.", sec: "sec-1-1" },
+      bkt: { title: "Bayesian Knowledge Tracing (BKT)", desc: "Mô hình xác suất cập nhật trạng thái thành thạo kỹ năng qua 4 tham số: P(L0) biết trước, P(T) tốc độ học, P(G) đoán đúng, P(S) sơ suất.", ex: "Trả lời đúng 1 câu trắc nghiệm khó chỉ làm xác suất hiểu tăng vừa phải vì có thể đoán trúng.", sec: "sec-1-2" },
+      cold_start: { title: "Cold-start (Khởi tạo lạnh)", desc: "Tình huống hệ thống chưa có dữ liệu tương tác khi xuất hiện người học mới (User), bài tập mới (Item) hoặc môn học mới (Domain).", ex: "Học viên mới đăng ký nên cần bài kiểm tra chẩn đoán ngắn để khởi tạo hồ sơ.", sec: "sec-1-3" },
+      knowledge_gap: { title: "Knowledge Gap (Khoảng trống kiến thức)", desc: "Phần kiến thức nền bị thiếu hụt hoặc hiểu sai khiến người học không thể hoàn thành bài học mức cao hơn.", ex: "Làm sai bài vòng lặp nhưng nguyên nhân gốc nằm ở việc chưa nắm toán tử so sánh.", sec: "sec-1-3" },
+      forgetting: { title: "Knowledge Forgetting (Sự quên kiến thức)", desc: "Sự suy giảm khả năng nhớ và vận dụng kỹ năng sau một khoảng thời gian không ôn tập.", ex: "Học viên thành thạo vòng lặp tuần 2 nhưng 1 tháng không luyện tập sẽ giảm độ chính xác.", sec: "sec-1-3" },
+      spaced_repetition: { title: "Spaced Repetition (Ôn tập ngắt quãng)", desc: "Phương pháp bố trí lịch ôn tập giãn cách theo thời gian tăng dần để củng cố trí nhớ dài hạn thay vì học dồn.", ex: "Ôn lại kỹ năng vào các mốc ngày 1, ngày 2, ngày 5, ngày 10 và ngày 20.", sec: "sec-1-3" },
+      dikw: { title: "Tháp DIKW (Data – Information – Knowledge – Wisdom)", desc: "Mô hình 4 nấc chuyển hóa từ dữ liệu thô sang thông tin có ngữ cảnh, tri thức hành động và trí tuệ ra quyết định.", ex: "Log sai 4/5 bài (Data/Info) → phát hiện hổng kiến thức nền (Knowledge) → điều chỉnh lộ trình (Wisdom).", sec: "sec-2-1" },
+      tacit_explicit: { title: "Tri thức ẩn (Tacit) & Tri thức hiện (Explicit)", desc: "Tri thức ẩn là kinh nghiệm cá nhân khó diễn đạt hết; tri thức hiện là tài liệu, quy tắc, dữ liệu đã mã hóa được.", ex: "Giáo viên ghi lại kinh nghiệm nhận diện lỗi học sinh thành bộ luật chẩn đoán.", sec: "sec-2-1" },
+      seci: { title: "Mô hình SECI (Nonaka & Takeuchi)", desc: "Vòng xoáy 4 bước Socialization, Externalization, Combination, Internalization chuyển hóa liên tục giữa tri thức ẩn và hiện.", ex: "Dự giờ học hỏi → viết giáo án → ghép vào kho tri thức → học viên thực hành.", sec: "sec-2-2" },
+      meyer_zack: { title: "Vòng đời Meyer & Zack", desc: "Mô hình 5 bước xử lý tri thức theo tư duy sản phẩm thông tin, nhấn mạnh bước Refinement (tinh chỉnh vật lý & logic).", ex: "Cắt file giáo trình PDF thành các Learning Objects có metadata để tái sử dụng.", sec: "sec-2-2" },
+      wiig: { title: "Vòng đời Wiig", desc: "Chu trình 4 bước Build, Hold, Pool, Apply hướng tới khả năng hành động thông minh dựa trên tri thức tích lũy.", ex: "Tập hợp lỗi lập trình phổ biến từ nhiều khóa trước để hỗ trợ gợi ý tự động.", sec: "sec-2-2" },
+      bukowitz: { title: "Vòng đời Bukowitz & Williams", desc: "Kết hợp 4 bước vận hành ngắn hạn (Get, Use, Learn, Contribute) và 3 bước chiến lược dài hạn (Assess, Build/Sustain, Divest).", ex: "Bước Divest giúp ẩn hoặc lưu trữ lạnh các bài giảng cũ đã lỗi thời.", sec: "sec-2-2" },
+      dalkir: { title: "Vòng đời tích hợp Dalkir", desc: "Khung quản lý tri thức gồm Capture/Create, Share/Disseminate, Acquire/Apply nối qua 3 bước Assess, Contextualize và Update.", ex: "Kiểm định học liệu trước khi phát hành và điều chỉnh hiển thị theo trình độ học viên.", sec: "sec-2-2" },
+      api_gateway: { title: "API Gateway", desc: "Cổng giao tiếp tập trung quản lý định tuyến, xác thực và giới hạn lưu lượng giữa giao diện/hệ thống ngoài với các dịch vụ bên trong.", ex: "Tiếp nhận yêu cầu từ app di động, web LMS và chuyển tiếp tới dịch vụ gợi ý lộ trình.", sec: "sec-2-3" },
+      lms_sis: { title: "LMS & SIS", desc: "LMS (Learning Management System) quản lý quá trình học trực tuyến; SIS (Student Information System) quản lý hồ sơ hành chính, điểm số sinh viên.", ex: "Moodle/Canvas là LMS; hệ thống quản lý đào tạo của trường là SIS.", sec: "sec-2-3" },
+      ontology: { title: "Ontology (Bản thể học tri thức)", desc: "Mô hình biểu diễn các khái niệm, thuộc tính và quan hệ logic của một miền tri thức để máy tính hiểu ngữ nghĩa.", ex: "Định nghĩa lớp Concept, LearningObject và quan hệ hasPrerequisite giữa chúng.", sec: "sec-2-3" },
+      rdf_owl_sparql: { title: "RDF / OWL / SPARQL", desc: "Bộ chuẩn Semantic Web: RDF lưu bộ ba (Chủ thể – Quan hệ – Đối tượng), OWL định nghĩa luật logic, SPARQL là ngôn ngữ truy vấn.", ex: "Truy vấn SPARQL tìm toàn bộ kiến thức tiên quyết cấp 1 và cấp 2 của khái niệm Tích phân.", sec: "sec-2-3" },
+      semantic_reasoner: { title: "Semantic Reasoner", desc: "Bộ máy suy luận tự động dựa trên các quy tắc logic đã khai báo trong Ontology để rút ra tri thức mới.", ex: "Tự động suy ra nếu A cần B và B cần C thì học viên chưa biết C cũng chưa thể học A.", sec: "sec-2-3" },
+      data_lake: { title: "Data Lake", desc: "Kho lưu trữ tập trung dung lượng lớn chứa dữ liệu nguyên bản ở mọi định dạng (có cấu trúc, bán cấu trúc, phi cấu trúc).", ex: "Lưu đồng thời bảng điểm CSV, log JSON và tệp bài luận PDF gốc.", sec: "sec-2-3" },
+      etl_elt: { title: "ETL vs. ELT", desc: "ETL biến đổi dữ liệu trước khi nạp vào kho; ELT nạp nguyên bản vào Data Lake trước rồi dùng cụm máy tính phân tán xử lý sau.", ex: "ELT giúp giữ nguyên log gốc để dễ chạy lại khi thay đổi cách tính đặc trưng AI.", sec: "sec-5-5" },
+      vector_db: { title: "Vector Database", desc: "Cơ sở dữ liệu chuyên dụng lưu trữ và tìm kiếm nhanh các vector ngữ nghĩa (embeddings) theo độ tương đồng.", ex: "Tìm nhanh 5 đoạn bài giảng giải thích gần nghĩa nhất với câu hỏi của học viên.", sec: "sec-2-3" },
+      rag: { title: "RAG (Retrieval-Augmented Generation)", desc: "Kỹ thuật truy xuất tài liệu đã kiểm định từ kho tri thức rồi đưa làm ngữ cảnh cho LLM sinh câu trả lời chính xác.", ex: "Gia sư AI trích đúng định nghĩa trong giáo trình chuẩn để giải thích thay vì tự bịa.", sec: "sec-2-3" },
+      hybrid_retrieval: { title: "Hybrid Retrieval (Tìm kiếm lai)", desc: "Kết hợp đồng thời tìm kiếm trên Đồ thị tri thức (theo quan hệ), Vector Search (theo ngữ nghĩa) và tìm kiếm từ khóa.", ex: "Vừa tìm bài giảng chứa khái niệm tiên quyết trên KG, vừa tìm đoạn giải thích tương đồng ngữ nghĩa.", sec: "sec-2-3" },
+      llm: { title: "LLM (Large Language Model)", desc: "Mô hình ngôn ngữ lớn có khả năng đọc hiểu văn bản, trích xuất khái niệm và sinh giải thích bằng ngôn ngữ tự nhiên.", ex: "Dùng GPT-4o hoặc Llama 3 hỗ trợ trích xuất danh sách khái niệm từ giáo trình.", sec: "sec-2-3" },
+      kc: { title: "Knowledge Component (KC)", desc: "Đơn vị kỹ năng hoặc khái niệm kiến thức nhỏ nhất cần theo dõi và đánh giá trong hệ thống học tập.", ex: "Phép cộng phân số cùng mẫu, hoặc Truy cập phần tử danh sách bằng chỉ số.", sec: "sec-3-1" },
+      kt: { title: "Knowledge Tracing (KT)", desc: "Bài toán theo dõi diễn biến trạng thái hiểu biết của người học theo chuỗi thời gian để dự đoán khả năng trả lời câu tiếp theo.", ex: "Gồm các họ BKT, DKT, GKT, AKT và LLM-KT.", sec: "sec-3-3" },
+      dkt: { title: "DKT (Deep Knowledge Tracing)", desc: "Dùng mạng nơ-ron hồi quy (RNN/LSTM) đọc chuỗi câu hỏi–đáp án để cập nhật trạng thái tri thức ẩn.", ex: "Làm mô hình nền (baseline) phổ biến nhưng khó giải thích trạng thái ẩn theo từng kỹ năng.", sec: "sec-3-3" },
+      gkt: { title: "GKT (Graph-based Knowledge Tracing)", desc: "Dùng Graph Neural Network lan truyền sự thay đổi năng lực từ một khái niệm sang các khái niệm liên quan trên đồ thị.", ex: "Khi học viên làm tốt bài Phân số, ước lượng năng lực ở bài Tỷ lệ cũng được cập nhật theo.", sec: "sec-3-3" },
+      akt: { title: "AKT (Attentive Knowledge Tracing)", desc: "Dùng cơ chế Monotonic Attention kết hợp độ khó câu hỏi (Rasch) để học ảnh hưởng của các tương tác quá khứ và sự quên.", ex: "Đánh trọng số cao hơn cho các lần làm bài gần nhất cùng chủ đề.", sec: "sec-3-3" },
+      llm_kt: { title: "LLM-KT", desc: "Ứng dụng mô hình ngôn ngữ vào Knowledge Tracing để khai thác trực tiếp ngữ nghĩa văn bản câu hỏi hoặc hội thoại gia sư.", ex: "Đọc nội dung câu hỏi thay vì chỉ đọc mã question_id = 1042.", sec: "sec-3-3" },
+      cdm: { title: "Cognitive Diagnosis Model (CDM)", desc: "Mô hình chẩn đoán mức độ thành thạo riêng biệt cho từng kỹ năng dựa trên phản hồi câu hỏi và ma trận Q.", ex: "Xuất hồ sơ năng lực: Đại số 90%, Phương trình 35% thay vì chỉ 1 điểm tổng.", sec: "sec-3-3" },
+      q_matrix: { title: "Ma trận Q (Q-matrix)", desc: "Ma trận nhị phân (0/1) kích thước J×K ánh xạ xem câu hỏi thứ j có kiểm tra kỹ năng thứ k hay không.", ex: "Câu hỏi Q3 có giá trị 1 ở cột Vòng lặp và cột Danh sách.", sec: "sec-3-3" },
+      dina: { title: "DINA Model", desc: "Mô hình CDM giả định người học phải nắm đủ tất cả kỹ năng của câu hỏi mới làm đúng (có tính xác suất đoán và sơ suất).", ex: "Nếu câu hỏi cần cả K4 và K5, thiếu một trong hai sẽ làm xác suất đúng giảm mạnh.", sec: "sec-3-3" },
+      irt: { title: "IRT (Item Response Theory)", desc: "Lý thuyết trắc nghiệm cổ điển mô hình hóa xác suất trả lời đúng dựa trên năng lực người học và độ khó/độ phân biệt câu hỏi.", ex: "Làm đúng câu khó mang lại bằng chứng năng lực cao hơn làm đúng câu dễ.", sec: "sec-3-3" },
+      ncd: { title: "NCD (Neural Cognitive Diagnosis)", desc: "Dùng mạng nơ-ron thay cho hàm tuyến tính để học tương tác phức tạp giữa đặc trưng người học, câu hỏi và kỹ năng.", ex: "Cải thiện độ chính xác chẩn đoán trên dữ liệu lớn so với DINA/IRT truyền thống.", sec: "sec-3-3" },
+      mdp: { title: "MDP (Markov Decision Process)", desc: "Khung toán học cho bài toán ra quyết định tuần tự gồm tập Trạng thái (State), Hành động (Action), Hàm thưởng (Reward) và Chính sách (Policy).", ex: "Trạng thái là mức thành thạo hiện tại; hành động là chọn bài học tiếp theo.", sec: "sec-3-3" },
+      rl_ppo: { title: "Reinforcement Learning & PPO", desc: "Học tăng cường tối ưu chuỗi hành động dài hạn; PPO (Proximal Policy Optimization) là thuật toán cập nhật chính sách ổn định phổ biến.", ex: "Tối ưu lộ trình học 10 bài liên tiếp thay vì chỉ chọn bài dễ nhất ở bước kế tiếp.", sec: "sec-3-3" },
+      auc_acc: { title: "AUC, ACC, F1, RMSE", desc: "Các chỉ số đo độ chính xác dự đoán trên tập kiểm thử (AUC đo khả năng phân biệt đúng/sai; RMSE đo sai số dự đoán).", ex: "AUC = 0.85 nghĩa là mô hình dự đoán câu trả lời khá tốt trên log lịch sử.", sec: "sec-3-1" },
+      ndcg_recall: { title: "Recall@K, NDCG@K, MRR@K", desc: "Các chỉ số đo chất lượng xếp hạng top-K tài nguyên gợi ý (có đúng tài nguyên phù hợp và có xếp lên đầu danh sách không).", ex: "NDCG@10 cao cho thấy tài nguyên phù hợp nằm ở những vị trí đầu tiên trong top 10.", sec: "sec-3-1" },
+      cv_5fold: { title: "5-fold Cross-Validation", desc: "Chia tập dữ liệu thành 5 phần bằng nhau, xoay vòng lấy 4 phần huấn luyện và 1 phần kiểm thử rồi tính kết quả trung bình.", ex: "Giúp đánh giá mô hình khách quan, hạn chế ăn may do cách chia dữ liệu.", sec: "sec-3-1" },
+      rct: { title: "RCT (Randomized Controlled Trial)", desc: "Thí nghiệm đối chứng ngẫu nhiên chia người học thành nhóm dùng hệ thống và nhóm đối chứng để chứng minh tác động nhân quả.", ex: "Kiểm chứng xem điểm thi cuối kỳ có thực sự tăng nhờ hệ thống cá nhân hóa hay không.", sec: "sec-3-1" },
+      dag: { title: "DAG (Directed Acyclic Graph)", desc: "Đồ thị có hướng không chứa vòng lặp khép kín; cho phép một khái niệm có nhiều kiến thức tiên quyết từ nhiều nhánh khác nhau.", ex: "Binary Search nhận 4 cạnh tiên quyết từ Recursion, Big O, Array và Sorting.", sec: "sec-4-2" },
+      prereq_vs_hier: { title: "Phân cấp (Hierarchy) vs. Tiên quyết (Prerequisite)", desc: "Phân cấp là chia mục lớn–nhỏ của chương trình; Tiên quyết là thứ tự bắt buộc phải nắm kiến thức A trước khi học B.", ex: "Binary Search thuộc mục Searching (phân cấp) nhưng cần biết Array ở mục khác (tiên quyết).", sec: "sec-4-1" },
+      taxonomy: { title: "Taxonomy (Hệ thống phân loại)", desc: "Cách nhóm các khái niệm thành lớp và lớp con theo tiêu chí nhất định để định vị tri thức.", ex: "Phân loại Cấu trúc dữ liệu thành Tuyến tính (Array, Stack) và Phi tuyến (Tree, Graph).", sec: "sec-4-1" },
+      concept_map: { title: "Concept Map (Bản đồ khái niệm)", desc: "Sơ đồ nối các khái niệm bằng cụm từ liên kết tạo thành mệnh đề có ý nghĩa sư phạm.", ex: "Machine Learning —[sử dụng]→ Training Data —[tạo ra]→ Trained Model.", sec: "sec-4-3" },
+      delphi: { title: "Phương pháp Delphi", desc: "Kỹ thuật lấy ý kiến ẩn danh nhiều vòng từ hội đồng chuyên gia để đạt được sự đồng thuận về cấu trúc tri thức.", ex: "5 giảng viên cùng rà soát 2 vòng để chốt danh sách quan hệ tiên quyết môn DSA.", sec: "sec-4-4" },
+      ner: { title: "NER (Named Entity Recognition)", desc: "Kỹ thuật xử lý ngôn ngữ tự nhiên tự động nhận diện các thuật ngữ và khái niệm chuyên ngành trong văn bản.", ex: "Fine-tune RoBERTa để tự động bóc tách tên khái niệm từ phụ đề video bài giảng.", sec: "sec-4-4" },
+      association_rules: { title: "Association Rule Mining", desc: "Khai phá luật kết hợp (Support, Confidence, Lift) để tìm các cặp kỹ năng thường xuất hiện gắn liền trong dữ liệu làm bài.", ex: "Đa số học viên làm đúng Binary Search đều đã thành thạo Array trước đó.", sec: "sec-4-4" },
+      bayesian_network: { title: "Bayesian Network", desc: "Mô hình đồ thị xác suất dạng DAG biểu diễn quan hệ phụ thuộc xác suất có điều kiện giữa nhiều kỹ năng.", ex: "Thuật toán COMMAND dùng Bayesian Network học đồng thời đồ thị tiên quyết và mô hình học viên.", sec: "sec-4-4" },
+      event_time: { title: "Event-time vs. Ingestion-time", desc: "Event-time là lúc hành vi học thực sự diễn ra; Ingestion-time là lúc máy chủ nhận được gói dữ liệu.", ex: "Làm bài lúc 09:05 nhưng rớt mạng nên 09:20 server mới nhận — phải sắp xếp theo 09:05.", sec: "sec-5-1" },
+      mcar_mar_mnar: { title: "MCAR / MAR / MNAR", desc: "3 cơ chế thiếu dữ liệu: ngẫu nhiên hoàn toàn (MCAR), phụ thuộc biến khác quan sát được (MAR), và phụ thuộc chính trạng thái ẩn (MNAR).", ex: "Học viên bỏ không làm bài vì quá khó là MNAR — không được gán mặc định thành 0 điểm.", sec: "sec-5-2" },
+      missingness_mask: { title: "Missingness Mask (Biến cờ khuyết thiếu)", desc: "Cột nhị phân (0/1) đi kèm đặc trưng đã điền khuyết để mô hình biết đâu là giá trị thật, đâu là giá trị ước lượng.", ex: "Essay Score = 7.5 kèm Essay_Missing = 1 báo hiệu đây là điểm nội suy.", sec: "sec-5-2" },
+      imputation: { title: "Missing Value Imputation", desc: "Các kỹ thuật điền giá trị khuyết thiếu dựa trên thống kê (Mean, Median, Group-wise) hoặc học máy (KNN, MICE).", ex: "Dùng Median của cùng lớp học để điền thời gian học bị mất log.", sec: "sec-5-2" },
+      iqr_isoforest: { title: "IQR & Isolation Forest", desc: "Kỹ thuật phát hiện ngoại lệ: IQR dùng khoảng tứ phân vị [Q1−1.5·IQR, Q3+1.5·IQR]; Isolation Forest cô lập điểm bất thường trên dữ liệu đa chiều.", ex: "Phát hiện phiên xem video dài 100 giờ bất thường do người học quên tắt trình duyệt.", sec: "sec-5-2" },
+      deduplication: { title: "Deduplication (Khử trùng lặp)", desc: "Phát hiện và loại bỏ các bản ghi bị gửi lặp do lỗi mạng hoặc cơ chế thử lại (retry).", ex: "Dùng khóa (source_id, event_id) để 3 gói tin retry chỉ tính là 1 lần xem video.", sec: "sec-5-2" },
+      idempotency: { title: "Idempotency (Tính lũy đẳng)", desc: "Nguyên tắc thiết kế đảm bảo cùng một sự kiện dù bị xử lý lại nhiều lần vẫn cho ra kết quả trạng thái duy nhất.", ex: "Cập nhật lại bản ghi theo event_id thay vì cộng dồn mù quáng.", sec: "sec-5-2" },
+      scaling: { title: "Statistical Scaling (Chuẩn hóa thang đo)", desc: "Đưa các đặc trưng định lượng có đơn vị và phạm vi khác nhau về cùng thang so sánh để mô hình không bị lệch.", ex: "Đưa điểm thang 10 và thời gian tính bằng giây về cùng khoảng [0, 1].", sec: "sec-5-2" },
+      robust_scaling: { title: "Robust Scaling", desc: "Chuẩn hóa dựa trên Trung vị (Median) và khoảng tứ phân vị (IQR) thay vì Mean/Std nên không bị kéo lệch bởi giá trị cực lớn.", ex: "Rất hiệu quả khi chuẩn hóa thời gian học và số lượt click LMS.", sec: "sec-5-2" },
+      log_transform: { title: "Log Transform", desc: "Phép biến đổi ln(1 + x) giúp nén các giá trị quá lớn ở đuôi phân phối lệch phải về gần nhau hơn.", ex: "Thu hẹp khoảng cách số học giữa 60 giây và 36.000 giây.", sec: "sec-5-2" },
+      data_leakage: { title: "Data Leakage (Rò rỉ dữ liệu)", desc: "Lỗi để thông tin từ tập kiểm thử hoặc tương lai lọt vào quá trình huấn luyện/chuẩn hóa, làm kết quả ảo cao bất thường.", ex: "Tính Mean/Std trên toàn bộ dữ liệu trước khi chia train/test là một dạng Data Leakage.", sec: "sec-5-2" },
+      schema_matching: { title: "Schema Matching", desc: "Ánh xạ các tên trường và kiểu dữ liệu khác nhau từ nhiều nguồn về một lược đồ chuẩn thống nhất (Canonical Schema).", ex: "Gộp student_id, user_code, student_number về cùng trường learner_id.", sec: "sec-5-2" },
+      identity_stitching: { title: "Identity Stitching / Entity Resolution", desc: "Liên kết các mã tài khoản khác nhau ở nhiều hệ thống (SIS, LMS, Video, Thi) về đúng một cá nhân duy nhất.", ex: "Dùng bảng ánh xạ giả danh để gộp SV001 (SIS) và U891 (Video) về L0001.", sec: "sec-5-2" },
+      embedding: { title: "Dense Embedding", desc: "Chuyển văn bản, câu hỏi hoặc khái niệm thành vector số thực có số chiều cố định mang thông tin ngữ nghĩa.", ex: "Chuyển bài luận PDF dài 1.000 từ thành vector 384 chiều để đưa vào mạng nơ-ron.", sec: "sec-5-2" },
+      data_fusion: { title: "Data Fusion (Hợp nhất dữ liệu)", desc: "Kết hợp nhiều nguồn dữ liệu đa phương thức về một biểu diễn hoặc dự đoán chung (Early, Intermediate/Joint, Late, Hybrid).", ex: "Dùng Hybrid Fusion kết hợp bảng điểm định kỳ, log chuỗi hành vi và văn bản bài luận.", sec: "sec-5-3" },
+      attention: { title: "Attention / Cross-modal Attention", desc: "Cơ chế cho phép mô hình tự học trọng số quan trọng của từng nguồn dữ liệu hoặc từng mốc thời gian theo ngữ cảnh.", ex: "Tự động đặt trọng số cao hơn vào bài kiểm tra so với số lần click khi ước lượng năng lực.", sec: "sec-5-3" },
+      resampling: { title: "Resampling", desc: "Chuyển đổi dữ liệu chuỗi thời gian từ tần suất này sang tần suất chuẩn khác (ví dụ gom theo tuần sang theo tháng).", ex: "Tổng hợp điểm bài kiểm tra hàng tuần thành điểm trung bình theo tháng để khớp dữ liệu kỳ.", sec: "sec-5-4" },
+      windowing: { title: "Tumbling / Sliding / Session Window", desc: "Các cơ chế gom sự kiện theo thời gian: Tumbling (khối cố định không chồng lấn), Sliding (cửa sổ trượt chồng lấn), Session (gom theo phiên hoạt động).", ex: "Gom toàn bộ log xem video trong 7 ngày trượt gần nhất trước ngày thi.", sec: "sec-5-4" },
+      as_of_join: { title: "As-of Join", desc: "Phép ghép bản ghi tại mốc thời gian T với bản ghi trạng thái có hiệu lực gần nhất trước hoặc bằng T.", ex: "Ghép bài thi ngày 30/11 với trạng thái lớp học có hiệu lực gần nhất trước 30/11.", sec: "sec-5-4" },
+      time_decay: { title: "Time-decay Weighting", desc: "Gán trọng số giảm dần theo hàm mũ cho các sự kiện học tập cũ hơn so với mốc đánh giá hiện tại.", ex: "Hoạt động ôn bài cách đây 1 ngày có trọng số cao hơn hoạt động cách đây 2 tuần.", sec: "sec-5-4" },
+      watermark: { title: "Event-time Watermark", desc: "Cơ chế theo dõi tiến độ thời gian sự kiện để quyết định thời điểm đóng cửa sổ tổng hợp và xử lý dữ liệu đến muộn.", ex: "Chờ thêm độ trễ cho phép (Allowed Lateness) để hứng sự kiện rớt mạng trước khi chốt cửa sổ.", sec: "sec-5-4" },
+      neural_ode: { title: "Neural ODE (Continuous-time Model)", desc: "Mô hình dùng phương trình vi phân thường để mô tả trạng thái ẩn tiến hóa liên tục giữa các thời điểm quan sát không đều.", ex: "Cập nhật trạng thái hiểu bài của học viên dù khoảng cách giữa các buổi học thay đổi ngẫu nhiên.", sec: "sec-5-4" },
+      bronze_silver_gold: { title: "Kiến trúc Medallion (Bronze – Silver – Gold)", desc: "Phân 3 tầng kho dữ liệu: Bronze (thô nguyên bản), Silver (đã làm sạch, chuẩn schema & event-time), Gold (bảng đặc trưng sẵn sàng cho AI).", ex: "Lưu log JSON gốc ở Bronze để có thể tính lại tầng Gold bất cứ khi nào sửa thuật toán.", sec: "sec-5-5" },
+      lambda_kappa: { title: "Lambda vs. Kappa Architecture", desc: "Lambda chạy song song 2 luồng Batch và Speed; Kappa dùng 1 luồng Stream duy nhất lưu trên Event Log có thể phát lại (Replay).", ex: "Hệ thống giáo dục lớn thường kết hợp Kafka + Spark (Batch) + Flink (Stream) trên Lakehouse.", sec: "sec-5-5" },
+      feature_store: { title: "Feature Store (Kho đặc trưng)", desc: "Hệ thống quản lý đặc trưng thống nhất giữa Offline Store (huấn luyện đúng mốc thời gian) và Online Store (phục vụ độ trễ thấp).", ex: "Feast đảm bảo đặc trưng dùng lúc dự đoán real-time khớp 100% logic lúc huấn luyện.", sec: "sec-5-5" },
+      kafka_spark_flink: { title: "Kafka, Spark & Flink", desc: "Kafka thu nhận và phân phối luồng sự kiện; Spark mạnh xử lý lô (Batch) quy mô lớn; Flink mạnh xử lý luồng (Stream) theo Event-time và Watermark.", ex: "Kafka nhận log LMS → Flink cập nhật trạng thái tức thì → Spark tổng hợp dữ liệu cả học kỳ.", sec: "sec-5-5" },
+      exposure_vs_assessment: { title: "Knowledge Exposure vs. Knowledge Assessment", desc: "Exposure là mức độ tiếp xúc với nội dung (xem video, đọc tài liệu); Assessment là bằng chứng hiểu và vận dụng qua làm bài kiểm tra.", ex: "Xem một video 3 lần (Exposure cao) chưa chắc đã làm đúng bài tập (Assessment).", sec: "sec-6-3" }
+    };
+
+    /* ==================== 47 VERIFIED OPEN ACCESS / PUBLIC REFERENCES ==================== */
+    const REFS = {
+      badrinath2021: { a: "Badrinath, A., Wang, F., & Pardos, Z. A. (2021)", t: "pyBKT: An Accessible Python Library of Bayesian Knowledge Tracing Models", v: "arXiv:2105.00385 (EDM 2021)", c: "als", s: "Trình bày mô hình BKT chuẩn với 4 tham số P(L0), P(T), P(G), P(S) và thư viện mã nguồn mở pyBKT.", u: "https://arxiv.org/abs/2105.00385" },
+      vanlehn2016: { a: "VanLehn, K. (2016)", t: "Regulative Loops, Step Loops and Task Loops", v: "IJAIED, 26(1), 107–112", c: "als", s: "Phân tách mô hình 2 vòng lặp của ITS (step loop / vòng trong và task loop / vòng ngoài) dưới dạng vòng điều tiết.", u: "https://doi.org/10.1007/s40593-015-0056-x" },
+      abdelrahman2023: { a: "Abdelrahman, G., Wang, Q., & Nunes, B. (2023)", t: "Knowledge Tracing: A Survey", v: "ACM Computing Surveys, 55(11), Article 224", c: "als", s: "Tổng quan toàn diện sự phát triển của Knowledge Tracing từ BKT đến DKT, GKT và AKT.", u: "https://doi.org/10.1145/3569576" },
+      farnese2019: { a: "Farnese, M. L., Barbieri, B., Chirumbolo, A., & Patriotta, G. (2019)", t: "Managing Knowledge in Organizations: A Nonaka's SECI Model Operationalization", v: "Frontiers in Psychology, 10, 2730", c: "km", s: "Tổng hợp phê bình về tính trừu tượng/thiếu đo lường của SECI và kiểm chứng thang đo KMSP-Q trên 372 + 466 nhân sự.", u: "https://doi.org/10.3389/fpsyg.2019.02730" },
+      shongwe2016: { a: "Shongwe, M. M. (2016)", t: "An Analysis of Knowledge Management Lifecycle Frameworks: Towards a Unified Framework", v: "Electronic Journal of Knowledge Management, 14(3)", c: "km", s: "Phân tích 20 khung vòng đời KM (SECI, Meyer & Zack, Wiig, Bukowitz & Williams, Dalkir) thành 5 quy trình cốt lõi.", u: "https://academic-publishing.org/index.php/ejkm/article/view/1081" },
+      abdullah2006: { a: "Abdullah, R. H., et al. (2006)", t: "Knowledge Management System Architecture For Organizational Learning", v: "IJCSNS, 6(3A), 237–246", c: "km", s: "Thiết kế kiến trúc KMS phân tầng kết hợp Agent trong môi trường đại học (đánh giá qua prototype).", u: "http://paper.ijcsns.org/07_book/200603/200603A34.pdf" },
+      peng2013: { a: "Peng, J., Jiang, D., & Zhang, X. (2013)", t: "Design and Implement a Knowledge Management System to Support Web-based Learning in Higher Education", v: "Procedia Computer Science, 22, 95–103", c: "km", s: "Thiết kế kiến trúc KMS-THU 4 tầng tích hợp trực tiếp vào nền tảng học trực tuyến đại học.", u: "https://doi.org/10.1016/j.procs.2013.09.085" },
+      boyinbode2020: { a: "Boyinbode, O. K., Olotu, P. K., & Akintola, K. G. (2020)", t: "Development of an Ontology-Based Adaptive Personalized E-Learning System", v: "Applied Computer Science, 16(4), 64–84", c: "km", s: "Xây dựng hệ thống e-learning thích ứng dựa trên Ontology (OWL/Protégé) theo kiến thức nền và độ khó.", u: "https://doi.org/10.35784/acs-2020-30" },
+      rani2015: { a: "Rani, M., Nayak, R., & Vyas, O. P. (2015)", t: "An Ontology-Based Adaptive Personalized E-Learning System", v: "Knowledge-Based Systems, 90, 33–48 (arXiv:1709.01492)", c: "km", s: "Kết hợp Domain Ontology và Software Agents trên Cloud Storage để cập nhật hồ sơ người học.", u: "https://arxiv.org/abs/1709.01492" },
+      hellings2022: { a: "Hellings, J., & Haelermans, C. (2022)", t: "The Effect of Providing Learning Analytics on Student Behaviour and Performance", v: "Higher Education, 83, 1–18", c: "km", s: "Thí nghiệm đối chứng trên 556 SV: chỉ cung cấp dashboard cải thiện hành vi online nhưng không tăng điểm thi cuối kỳ.", u: "https://doi.org/10.1007/s10734-020-00560-z" },
+      ouyang2023: { a: "Ouyang, F., Wu, M., Zheng, L., Zhang, L., & Jiao, P. (2023)", t: "Integration of artificial intelligence performance prediction and learning analytics", v: "IJETHE, 20(1), 4", c: "r2426", s: "Bán thực nghiệm trên 62 học viên: kết hợp dự đoán AI với phản hồi Learning Analytics giúp tăng gắn kết và kết quả hợp tác.", u: "https://doi.org/10.1186/s41239-022-00372-4" },
+      liu2025: { a: "Liu, Y., Wang, W., & Xu, E. (2025)", t: "The Effectiveness of Learning Analytics-Based Interventions: A Meta-Analysis", v: "SAGE Open", c: "r2426", s: "Tổng hợp 34 nghiên cứu thực nghiệm: can thiệp Learning Analytics cải thiện rõ nhất ở tiếp thu kiến thức.", u: "https://doi.org/10.1177/21582440251336707" },
+      qu2024: { a: "Qu, K., et al. (2024)", t: "A Survey of Knowledge Graph Approaches and Applications in Education", v: "Electronics, 13(13), 2537", c: "tree", s: "Tổng quan 48 công trình về ứng dụng Knowledge Graph trong biểu diễn tri thức và cá nhân hóa giáo dục.", u: "https://doi.org/10.3390/electronics13132537" },
+      lee2024: { a: "Lee, U., et al. (2024)", t: "Language Model Can Do Knowledge Tracing (LKT)", v: "arXiv:2406.02893 (Preprint)", c: "r2426", s: "Đánh giá offline (5-fold CV): DeBERTa-V3 đạt AUC 0.8513 trên XES3G5M-T, nhưng thua AKT trên tập nhỏ DBE-KT22.", u: "https://arxiv.org/abs/2406.02893" },
+      park2024: { a: "Park, S., Lee, D., & Park, H. (2024)", t: "Enhancing Knowledge Tracing with Concept Map and Response Disentanglement (CRKT)", v: "Knowledge-Based Systems, 302, 112346 (arXiv:2408.12996)", c: "r2426", s: "Đánh giá offline trên 5 bộ dữ liệu: khai thác đáp án sai + Concept Map, đạt AUC 73.2%–82.7%.", u: "https://arxiv.org/abs/2408.12996" },
+      chanaa2024: { a: "Chanaa, A., & El Faddouli, N. (2024)", t: "Prerequisites-based course recommendation using concept prerequisites and metadata", v: "Smart Learning Environments, 11, 16", c: "r2426", s: "Đánh giá offline/real-case: nhận diện tiên quyết từ LOD đạt Acc 90%, NDCG@10 = 0.8684.", u: "https://doi.org/10.1186/s40561-024-00301-0" },
+      dong2025: { a: "Dong, Z., Chen, J., & Wu, F. (2025)", t: "Knowledge Is Power: Harnessing LLMs for Enhanced Cognitive Diagnosis (KCD)", v: "AAAI 2025, 39(1), 164–172 (arXiv:2502.05556)", c: "r2426", s: "Đánh giá offline trên PTADisc: kết hợp LLM với CDM giúp cải thiện chẩn đoán khi thiếu dữ liệu (cold-start).", u: "https://arxiv.org/abs/2502.05556" },
+      scarlatos2025: { a: "Scarlatos, A., Baker, R. S., & Lan, A. (2025)", t: "Exploring Knowledge Tracing in Tutor-Student Dialogues using LLMs", v: "LAK 2025, 249–259 (arXiv:2409.16490)", c: "r2426", s: "Đánh giá offline: dùng Llama 3.1 + LoRA gán nhãn KC và theo dõi tri thức từ hội thoại (CoMTA, MathDial).", u: "https://arxiv.org/abs/2409.16490" },
+      moon2025: { a: "Moon, H., et al. (2025)", t: "Using Large Multimodal Models to Extract KCs from Multimedia Question Information", v: "EDM 2025", c: "r2426", s: "Đánh giá offline (CMU OLI): dùng GPT-4o đọc câu hỏi kèm ảnh/sơ đồ; KC do AI tạo tiệm cận nhưng không luôn vượt chuyên gia.", u: "https://educationaldatamining.org/EDM2025/proceedings/2025.EDM.long-papers.170/" },
+      zhou2025: { a: "Zhou, L.-Y., & Wang, Y.-Y. (2025)", t: "Simulation of personalized english learning path recommendation system based on KG and DRL", v: "Scientific Reports, 15, 34554", c: "r2426", s: "Triển khai trên WeChat Mini Program (200 người học, 3 tháng, không phải RCT): KG + Q-learning + PPO đạt F1 = 0.84.", u: "https://doi.org/10.1038/s41598-025-17918-x" },
+      liang2026: { a: "Liang, Q., et al. (2026)", t: "LLM-Enhanced Knowledge and Learning Path Understanding (KLU4EduRec)", v: "IJCAI-26, 7310–7318", c: "r2426", s: "Đánh giá offline trên MOOCCubeX: LLM phân đoạn lịch sử học theo chủ đề + đồ thị, đạt Recall@10 = 0.7765.", u: "https://doi.org/10.24963/ijcai.2026/813" },
+      yi2026: { a: "Yi, F., Zhu, D., & Li, S. (2026)", t: "Adaptive knowledge graph and learning path generation algorithm", v: "Discover Artificial Intelligence, 6, 722", c: "r2426", s: "Đánh giá offline trên ASSISTments 2012–2013: DGAT + Curriculum RL đạt mastery 85.6%, coverage 79.1%.", u: "https://doi.org/10.1007/s44163-026-01379-w" },
+      deborah2026: { a: "Deborah, O., & Ruth, W. (2026)", t: "Towards explainable knowledge tracing through meta-path-free heterogeneous graph learning with LLMs (MHG-KT)", v: "Discover Artificial Intelligence, 6, 914", c: "r2426", s: "Đánh giá offline (ASSISTments, EdNet, Junyi): kết hợp đồ thị dị thể, Transformer và Llama 3 8B đạt AUC 0.927 / 0.922 / 0.934.", u: "https://doi.org/10.1007/s44163-026-02049-7" },
+      nguyen2026: { a: "Nguyen, T. M. K., Nguyen, G. N., & Le, D.-N. (2026)", t: "Distributed Multi-Agent Framework with Dynamic KGs and Learner Modeling", v: "CTU JISD, 18(ISDS), 115–128", c: "r2426", s: "Đánh giá mô phỏng (simulation-based): kết hợp Multi-Agent, Dynamic KG, KT và RL.", u: "https://doi.org/10.22144/ctujoisd.2026.059" },
+      novak2010: { a: "Novak, J. D., & Cañas, A. J. (2010)", t: "The Theory Underlying Concept Maps and How to Construct and Use Them", v: "Práxis Educativa, 5(1), 9–29", c: "tree", s: "Cơ sở lý thuyết về Concept Map, cấu trúc phân cấp và tổ chức tri thức có ý nghĩa.", u: "https://doi.org/10.5212/PraxEduc.v.5i1.009029" },
+      alzetta2024: { a: "Alzetta, C., Torre, I., & Koceva, F. (2024)", t: "Annotation Protocol for Textbook Enrichment with Prerequisite Knowledge Graph", v: "Technology, Knowledge and Learning, 29, 197–228", c: "tree", s: "Định nghĩa chặt chẽ quan hệ tiên quyết và quy trình gán nhãn đồ thị tiên quyết từ sách giáo khoa.", u: "https://doi.org/10.1007/s10758-023-09682-6" },
+      pal2020: { a: "Pal, S., Arora, V., & Goyal, P. (2020)", t: "Finding Prerequisite Relations between Concepts using Textbook", v: "arXiv:2011.10337", c: "tree", s: "Khai thác nội dung và thứ tự trình bày trong sách giáo khoa để phát hiện quan hệ tiên quyết.", u: "https://arxiv.org/abs/2011.10337" },
+      yang2025: { a: "Yang, T., et al. (2025)", t: "Leveraging LLMs for Automated Extraction and Structuring of Educational Concepts", v: "Machine Learning and Knowledge Extraction, 7(3), 103", c: "tree", s: "Đánh giá GPT-3.5, GPT-4o-mini, GPT-4o trong trích xuất khái niệm và quan hệ giáo dục.", u: "https://doi.org/10.3390/make7030103" },
+      chen2016: { a: "Chen, Y., González-Brenes, J. P., & Tian, J. (2016)", t: "Joint Discovery of Skill Prerequisite Graphs and Student Models (COMMAND)", v: "EDM 2016 (ERIC ED592684)", c: "tree", s: "Dùng Bayesian Network và Q-matrix để học đồng thời đồ thị tiên quyết và mô hình người học.", u: "https://files.eric.ed.gov/fulltext/ED592684.pdf" },
+      mu2020: { a: "Mu, S., Cui, M., & Huang, X. (2020)", t: "Multimodal Data Fusion in Learning Analytics: A Systematic Review", v: "Sensors, 20(23), 6856", c: "data", s: "Tổng quan hệ thống các phương pháp hợp nhất dữ liệu đa phương thức trong phân tích học tập giáo dục.", u: "https://doi.org/10.3390/s20236856" },
+      emmanuel2021: { a: "Emmanuel, T., et al. (2021)", t: "A survey on missing data in machine learning", v: "Journal of Big Data, 8, Article 140", c: "data", s: "Phân loại MCAR, MAR, MNAR và đánh giá các phương pháp xử lý dữ liệu khuyết thiếu.", u: "https://doi.org/10.1186/s40537-021-00516-9" },
+      rahm2001: { a: "Rahm, E., & Bernstein, P. A. (2001)", t: "A survey of approaches to automatic schema matching", v: "The VLDB Journal, 10, 334–350", c: "data", s: "Phân loại các phương pháp ánh xạ schema tự động giữa các nguồn dữ liệu dị thể.", u: "https://ul.qucosa.de/id/qucosa%3A31968" },
+      binette2022: { a: "Binette, O., & Steorts, R. C. (2022)", t: "(Almost) all of entity resolution", v: "Science Advances, 8(12), eabi8021 (arXiv:2008.04443)", c: "data", s: "Tổng quan toàn diện về entity resolution, record linkage và deduplication.", u: "https://arxiv.org/abs/2008.04443" },
+      rubanova2019: { a: "Rubanova, Y., Chen, R. T. Q., & Duvenaud, D. K. (2019)", t: "Latent Ordinary Differential Equations for Irregularly-Sampled Time Series", v: "NeurIPS 2019, 32, 5320–5330", c: "data", s: "Đề xuất ODE-RNN và Latent ODE xử lý chuỗi thời gian quan sát không đều.", u: "https://proceedings.neurips.cc/paper_files/paper/2019/hash/42a6845a557bef704ad8ac9cb4461d43-Abstract.html" },
+      choi2019: { a: "Choi, Y., et al. (2019)", t: "EdNet: A Large-Scale Hierarchical Dataset in Education", v: "arXiv:1912.03072", c: "ds", s: "784K người học, 131M hành động chia 4 tầng KT1–KT4 (lưu ý không cộng dồn giữa các tầng).", u: "https://arxiv.org/abs/1912.03072" },
+      yu2021: { a: "Yu, J., et al. (2021)", t: "MOOCCubeX: A Large Knowledge-centered Repository for Adaptive Learning", v: "ACM CIKM 2021, 4643–4652", c: "ds", s: "3.33M người học, 296M hành vi, 637K concepts, có sẵn Concept Graph và Prerequisite (Math, Psy, CS).", u: "https://github.com/THU-KEG/MOOCCubeX" },
+      ren2026: { a: "Ren, Y., Chen, Z., Du, Z., & Jiang, X. (2026)", t: "Dynamic heterogeneous graph-structured knowledge tracing (DHGKT)", v: "Scientific Reports", c: "ds", s: "Kết hợp video heartbeat 5s (Exposure) với bài tập (Assessment) trên MOOCCubeX, chia tuần tự 70/10/20.", u: "https://doi.org/10.1038/s41598-026-66887-2" },
+      chang2015: { a: "Chang, H.-S., Hsu, H.-J., & Chen, K.-T. (2015)", t: "Modeling Exercise Relationships in E-Learning (Junyi Academy)", v: "EDM 2015, 532–535", c: "ds", s: "Junyi Academy (DataShop #1198: 247K người học, 25.9M bản ghi), có cây Area–Topic–Exercise và tiên quyết.", u: "https://www.educationaldatamining.org/EDM2015/proceedings/short532-535.pdf" },
+      feng2009: { a: "Feng, M., Heffernan, N. T., & Koedinger, K. R. (2009)", t: "Addressing the Assessment Challenge in an Online System (ASSISTments)", v: "UMUAI, 19(3), 243–266 (CMU Repo)", c: "ds", s: "Nền tảng ASSISTments và các bộ dữ liệu benchmark 2009–2010, 2012–2013 cho Knowledge Tracing.", u: "https://doi.org/10.1184/r1/6469778" },
+      kuzilek2017: { a: "Kuzilek, J., Hlosta, M., & Zdrahal, Z. (2017)", t: "Open University Learning Analytics Dataset (OULAD)", v: "Scientific Data, 4, 170171", c: "ds", s: "32.593 lượt ghi danh trên 22 môn học, 10.65M log VLE, 7 bảng CSV quan hệ, ngày tương đối.", u: "https://doi.org/10.1038/sdata.2017.171" },
+      liu2023: { a: "Liu, Z., et al. (2023)", t: "XES3G5M: A Knowledge Tracing Benchmark Dataset with Auxiliary Information", v: "NeurIPS 2023", c: "ds", s: "18K người học, 5.55M tương tác, 865 KC có sẵn cây KC, văn bản câu hỏi, lời giải và hình ảnh.", u: "https://proceedings.neurips.cc/paper_files/paper/2023/hash/67fc628f17c2ad53621fb961c6bafcaf-Abstract-Datasets_and_Benchmarks.html" },
+      flink_docs: { a: "Apache Flink Documentation", t: "Timely Stream Processing (Event-time, Watermarks, Late Data)", v: "Official Documentation", c: "ds", s: "Tài liệu chính thức về Event-time, Watermark, Window và xử lý sự kiện đến trễ.", u: "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/" },
+      spark_docs: { a: "Apache Spark Documentation", t: "Structured Streaming Programming Guide", v: "Official Documentation", c: "ds", s: "Hướng dẫn xử lý Batch và Streaming tăng dần theo Event-time và Watermark.", u: "https://spark.apache.org/docs/latest/streaming/index.html" },
+      kafka_docs: { a: "Apache Kafka Documentation", t: "Event Streaming Platform", v: "Official Documentation", c: "ds", s: "Tài liệu chính thức về Topics, Partitions, Consumer Groups và Event Replay.", u: "https://kafka.apache.org/documentation/" },
+      delta_docs: { a: "Delta Lake Documentation", t: "Lakehouse ACID & Medallion Storage", v: "Official Documentation", c: "ds", s: "Hướng dẫn xây dựng kiến trúc Bronze–Silver–Gold với giao dịch ACID và Time Travel.", u: "https://docs.delta.io/" },
+      sklearn_docs: { a: "Scikit-learn User Guide", t: "Preprocessing Data (Scaling & Quantile Transformation)", v: "Official Documentation", c: "data", s: "Hướng dẫn chi tiết Min-Max, Z-score, RobustScaler, QuantileTransformer và chống Data Leakage.", u: "https://scikit-learn.org/stable/modules/preprocessing.html" },
+      feast_docs: { a: "Feast Documentation", t: "Open Source Feature Store", v: "Official Documentation", c: "ds", s: "Quản lý Offline Store, Online Store và đảm bảo Point-in-time Correctness.", u: "https://docs.feast.dev/" }
+    };
+
+    /* ==================== READING PROGRESS & SCROLL-SPY ==================== */
+    const pFill = document.getElementById('pFill');
+    const topCrumb = document.getElementById('topCrumb');
+    const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+    const sections = tocLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const chapters = Array.from(document.querySelectorAll('.chapter'));
+
+    function onScroll() {
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+      pFill.style.width = pct + '%';
+
+      const y = window.scrollY + 110;
+      let activeSec = sections[0];
+      for (const s of sections) {
+        if (s.offsetTop <= y) activeSec = s;
+      }
+      if (activeSec) {
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + activeSec.id));
+      }
+
+      let activeCh = chapters[0];
+      for (const ch of chapters) {
+        if (ch.offsetTop <= y) activeCh = ch;
+      }
+      if (activeCh && activeCh.dataset.nav) {
+        topCrumb.textContent = "Cây tri thức & Cá nhân hóa Lộ trình học tập · " + activeCh.dataset.nav;
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    /* ==================== SIDEBAR TOGGLE (DESKTOP & MOBILE) ==================== */
+    const sBackdrop = document.getElementById('sBackdrop');
+    const isMobileView = () => window.innerWidth <= 1024;
+
+    function toggleSidebar(force) {
+      if (isMobileView()) {
+        const open = typeof force === 'boolean' ? force : !document.body.classList.contains('sidebar-mobile-open');
+        document.body.classList.toggle('sidebar-mobile-open', open);
+      } else {
+        const collapse = typeof force === 'boolean' ? !force : !document.body.classList.contains('sidebar-collapsed');
+        document.body.classList.toggle('sidebar-collapsed', collapse);
+      }
+    }
+    document.getElementById('btnMenu').addEventListener('click', () => toggleSidebar());
+    sBackdrop.addEventListener('click', () => toggleSidebar(false));
+    tocLinks.forEach(a => a.addEventListener('click', () => {
+      if (isMobileView()) toggleSidebar(false);
+    }));
+
+    /* ==================== RIGHT DRAWER ==================== */
+    const drawer = document.getElementById('drawer');
+    const dBg = document.getElementById('dBg');
+    const dType = document.getElementById('dType');
+    const dTitle = document.getElementById('dTitle');
+    const dBody = document.getElementById('dBody');
+    const dFoot = document.getElementById('dFoot');
+
+    function openD() { drawer.classList.add('open'); dBg.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); }
+    function closeD() { drawer.classList.remove('open'); dBg.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
+    document.getElementById('btnCloseD').addEventListener('click', closeD);
+    dBg.addEventListener('click', closeD);
+
+    function showTerm(k) {
+      const c = CONCEPTS[k];
+      if (!c) return;
+      dType.textContent = "GIẢI THÍCH THUẬT NGỮ";
+      dTitle.textContent = c.title;
+      dBody.innerHTML = `
+        <div><div class="d-lbl">Bản chất</div><p>${c.desc}</p></div>
+        <div class="card-soft" style="margin:0;"><div class="d-lbl">Ví dụ thực tế</div><p style="color:var(--ink-main); margin:0;">${c.ex}</p></div>
+      `;
+      dFoot.innerHTML = `<button class="btn-s" onclick="jumpSec('${c.sec}')">Đi tới mục liên quan</button>`;
+      openD();
+    }
+
+    function showRef(k) {
+      const r = REFS[k];
+      if (!r) return;
+      dType.textContent = "DẪN CHỨNG & NGUỒN CÔNG KHAI";
+      dTitle.textContent = r.t;
+      dBody.innerHTML = `
+        <div><div class="d-lbl">Tác giả &amp; Nơi công bố</div><p><strong>${r.a}</strong><br/><em>${r.v}</em></p></div>
+        <div class="card-soft" style="margin:0;"><div class="d-lbl">Tóm tắt nội dung &amp; Lưu ý đánh giá</div><p style="color:var(--ink-main); margin:0;">${r.s}</p></div>
+      `;
+      dFoot.innerHTML = `
+        <a class="btn-p" href="${r.u}" target="_blank" rel="noopener noreferrer">Mở nguồn công khai ↗</a>
+        <button class="btn-s" onclick="jumpRef('${k}')">Xem trong danh mục tài liệu</button>
+      `;
+      openD();
+    }
+
+    function jumpSec(id) {
+      closeD();
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function jumpRef(k) {
+      closeD();
+      document.querySelectorAll('#refTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('#refTabs .tab-btn[data-rc="all"]').classList.add('active');
+      document.getElementById('refSearch').value = '';
+      renderRefs('all', '');
+      setTimeout(() => {
+        const el = document.getElementById('r-' + k);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('hl');
+          setTimeout(() => el.classList.remove('hl'), 2500);
+        }
+      }, 100);
+    }
+
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('.term');
+      if (t) { e.stopPropagation(); showTerm(t.dataset.term); return; }
+      const c = e.target.closest('.cite');
+      if (c) { e.stopPropagation(); showRef(c.dataset.cite); return; }
+      const r = e.target.closest('tr.crow');
+      if (r && r.dataset.cite) { showRef(r.dataset.cite); }
+    });
+
+    /* ==================== TABS & EXPAND ALL ==================== */
+    document.querySelectorAll('.tabs[data-tg]').forEach(bar => {
+      const g = bar.dataset.tg;
+      bar.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cont = bar.closest('#kmsContainer, #tsContainer');
+          if (cont && cont.classList.contains('expand-all')) {
+            cont.classList.remove('expand-all');
+            const exBtn = cont.querySelector('#btnExpandKms, #btnExpandTs');
+            if (exBtn) exBtn.classList.remove('active');
+          }
+          bar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const t = btn.dataset.t;
+          document.querySelectorAll(`.tpanel[data-tg="${g}"]`).forEach(p => p.classList.toggle('active', p.dataset.p === t));
+        });
+      });
+    });
+
+    const btnExpandKms = document.getElementById('btnExpandKms');
+    const kmsContainer = document.getElementById('kmsContainer');
+    btnExpandKms.addEventListener('click', () => {
+      const on = kmsContainer.classList.toggle('expand-all');
+      btnExpandKms.classList.toggle('active', on);
+      btnExpandKms.textContent = on ? 'Thu gọn thành dạng Tab' : 'Mở rộng xem tất cả 4 kiến trúc';
+    });
+
+    const btnExpandTs = document.getElementById('btnExpandTs');
+    const tsContainer = document.getElementById('tsContainer');
+    btnExpandTs.addEventListener('click', () => {
+      const on = tsContainer.classList.toggle('expand-all');
+      btnExpandTs.classList.toggle('active', on);
+      btnExpandTs.textContent = on ? 'Thu gọn thành dạng Tab' : 'Xem cả 3 kịch bản';
+    });
+
+    /* ==================== CHAPTER 3 PAPERS FILTER & SEARCH ==================== */
+    let curPF = 'all';
+    const pSearch = document.getElementById('pSearch');
+    function filterPapers() {
+      const q = pSearch.value.trim().toLowerCase();
+      document.querySelectorAll('#pTable tbody tr').forEach(tr => {
+        const mc = (curPF === 'all' || tr.dataset.cat === curPF);
+        const mq = !q || tr.textContent.toLowerCase().includes(q);
+        tr.style.display = (mc && mq) ? '' : 'none';
+      });
+    }
+    document.querySelectorAll('#pFilter .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pFilter .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curPF = btn.dataset.f;
+        filterPapers();
+      });
+    });
+    pSearch.addEventListener('input', filterPapers);
+
+    /* ==================== CHAPTER 4 DAG TOGGLE ==================== */
+    const btnDag = document.getElementById('btnDag');
+    const dsaTree = document.getElementById('dsaTree');
+    btnDag.addEventListener('click', () => {
+      const on = dsaTree.classList.toggle('show-dag');
+      btnDag.classList.toggle('active', on);
+      btnDag.textContent = on ? 'Ẩn lớp cạnh Tiên quyết (DAG)' : 'Hiển thị lớp cạnh Tiên quyết (DAG)';
+    });
+
+    /* ==================== CHAPTER 5 SIMULATOR ==================== */
+    const sTemp = document.getElementById('sTemp'), sHum = document.getElementById('sHum');
+    const sTempV = document.getElementById('sTempV'), sHumV = document.getElementById('sHumV');
+    const sVecOut = document.getElementById('sVecOut');
+    function updSensor() {
+      const t = parseFloat(sTemp.value), h = parseFloat(sHum.value);
+      sTempV.textContent = t.toFixed(1) + '°C';
+      sHumV.textContent = Math.round(h) + '%';
+      sVecOut.textContent = `Vector chung X = [ ${((t - 15) / 20).toFixed(2)} , ${((h - 20) / 80).toFixed(2)} ]`;
+    }
+    sTemp.addEventListener('input', updSensor);
+    sHum.addEventListener('input', updSensor);
+    updSensor();
+
+    const eA1 = document.getElementById('eA1'), eA2 = document.getElementById('eA2');
+    const eB1 = document.getElementById('eB1'), eB2 = document.getElementById('eB2');
+    const eA1V = document.getElementById('eA1V'), eA2V = document.getElementById('eA2V');
+    const eB1V = document.getElementById('eB1V'), eB2V = document.getElementById('eB2V');
+    const eDistOut = document.getElementById('eDistOut');
+    function updEdu() {
+      const a1 = parseFloat(eA1.value), a2 = parseFloat(eA2.value);
+      const b1 = parseFloat(eB1.value), b2 = parseFloat(eB2.value);
+      eA1V.textContent = a1.toFixed(1); eA2V.textContent = Math.round(a2);
+      eB1V.textContent = b1.toFixed(1); eB2V.textContent = Math.round(b2);
+      const dRaw = Math.hypot(b1 - a1, b2 - a2);
+      const timeShare = dRaw > 0 ? ((Math.pow(b2 - a2, 2) / Math.pow(dRaw, 2)) * 100).toFixed(2) : "0.00";
+      const dNorm = Math.hypot((b1 - a1) / 10, (b2 - a2) / 7200);
+      eDistOut.innerHTML = `Trước chuẩn hóa: d = <strong>${dRaw.toFixed(2)}</strong> (Thời gian chi phối ${timeShare}%)<br/>Sau chuẩn hóa [0,1]: d = <strong>${dNorm.toFixed(3)}</strong> (Cân bằng 2 trục Điểm &amp; Thời gian)`;
+    }
+    [eA1, eA2, eB1, eB2].forEach(el => el.addEventListener('input', updEdu));
+    updEdu();
+
+    document.querySelectorAll('#simSeg .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#simSeg .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const isSensor = btn.dataset.m === 'sensor';
+        document.getElementById('simSensor').style.display = isSensor ? 'block' : 'none';
+        document.getElementById('simEdu').style.display = isSensor ? 'none' : 'block';
+      });
+    });
+
+    /* ==================== CHAPTER 5 PIPELINE SWITCH ==================== */
+    document.querySelectorAll('#pipeSeg .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pipeSeg .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const m = btn.dataset.pm;
+        document.getElementById('pipeBig').classList.toggle('active', m === 'big');
+        document.getElementById('pipeLite').classList.toggle('active', m === 'lite');
+      });
+    });
+
+    /* ==================== CHAPTER 6 E2E BLOCKS ==================== */
+    const E2E = {
+      1: { n: "Khối 01: Tiền xử lý & Hợp nhất", i: "CSV bảng điểm, JSON log LMS, SQL hồ sơ, PDF bài luận, Video logs", p: "Làm sạch, khử trùng lặp, Schema Matching, Identity Stitching, chuẩn hóa Event-time", o: "Canonical Event Table & Unified Multimodal Features", m: "Tỷ lệ thiếu, tỷ lệ trùng lặp, độ chính xác khớp ID, tính nhất quán thời gian" },
+      2: { n: "Khối 02: Quản lý Vòng đời (KMLC)", i: "Giáo trình, học liệu mới, phản hồi học tập và kết quả đánh giá", p: "Thu nhận, kiểm định chất lượng (Assess), lưu trữ kho, quản lý phiên bản & ẩn bài cũ (Divest)", o: "Kho tri thức đã kiểm định, có lịch sử phiên bản rõ ràng", m: "Độ bao phủ tri thức, khả năng truy vết phiên bản, tính nhất quán" },
+      3: { n: "Khối 03: Cây tri thức & DAG", i: "Tài liệu chuẩn hóa, Q-matrix, dữ liệu tương tác học viên", p: "Trích xuất khái niệm (NLP/LLM), dựng phân cấp Cây, phát hiện tiên quyết & loại bỏ chu trình", o: "Knowledge Tree (phân cấp) + Prerequisite DAG đã xác thực", m: "Precision / Recall quan hệ tiên quyết, tỷ lệ chu trình = 0" },
+      4: { n: "Khối 04: Năng lực & Lộ trình", i: "Chuỗi sự kiện người học + Cây tri thức & DAG tiên quyết", p: "Theo dõi năng lực (KT/CDM + Forgetting) và tối ưu chuỗi bài học (Rule / RL)", o: "Hồ sơ năng lực từng kỹ năng & Lộ trình học cá nhân hóa", m: "AUC / RMSE cho KT; mức tăng kiến thức thực tế & tỷ lệ thỏa mãn tiên quyết" }
+    };
+    const e2eTbody = document.getElementById('e2eTbody');
+    function renderE2E(id) {
+      const d = E2E[id];
+      e2eTbody.innerHTML = `<tr><td><strong>${d.n}</strong></td><td>${d.i}</td><td>${d.p}</td><td>${d.o}</td><td><strong>${d.m}</strong></td></tr>`;
+    }
+    document.querySelectorAll('#e2eGrid .e2e-card').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#e2eGrid .e2e-card').forEach(x => x.classList.remove('active'));
+        c.classList.add('active');
+        renderE2E(c.dataset.e);
+      });
+    });
+    renderE2E(1);
+
+    /* ==================== REFERENCE HUB ==================== */
+    const refList = document.getElementById('refList');
+    const refSearch = document.getElementById('refSearch');
+    let curRC = 'all';
+    function renderRefs(cat, q) {
+      const s = q.trim().toLowerCase();
+      const rows = Object.entries(REFS).filter(([k, r]) => {
+        const mc = (cat === 'all' || r.c === cat);
+        const mq = !s || r.t.toLowerCase().includes(s) || r.a.toLowerCase().includes(s) || r.v.toLowerCase().includes(s) || r.s.toLowerCase().includes(s);
+        return mc && mq;
+      });
+      refList.innerHTML = rows.map(([k, r]) => `
+        <div class="ref-item" id="r-${k}">
+          <div style="min-width:0;">
+            <div style="font-weight:600; font-size:13.5px; color:var(--ink-main);">${r.a} — <em>${r.t}</em></div>
+            <div class="xs" style="margin:2px 0;">${r.v}</div>
+            <div style="font-size:13px; color:var(--ink-sub);">${r.s}</div>
+          </div>
+          <a class="btn-s" href="${r.u}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap; padding:5px 10px; font-size:12px;">Mở nguồn ↗</a>
+        </div>
+      `).join('') || '<p class="xs">Không tìm thấy tài liệu phù hợp.</p>';
+    }
+    document.querySelectorAll('#refTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#refTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curRC = btn.dataset.rc;
+        renderRefs(curRC, refSearch.value);
+      });
+    });
+    refSearch.addEventListener('input', () => renderRefs(curRC, refSearch.value));
+    renderRefs('all', '');
+
+    /* ==================== QUICK INDEX MODAL (E) ==================== */
+    const mBg = document.getElementById('mBg');
+    const mBody = document.getElementById('mBody');
+    const modalSearch = document.getElementById('modalSearch');
+    function closeM() { mBg.classList.remove('open'); }
+    document.getElementById('btnCloseM').addEventListener('click', closeM);
+    mBg.addEventListener('click', e => { if (e.target === mBg) closeM(); });
+
+    function renderModal(q = '') {
+      const s = q.trim().toLowerCase();
+      const terms = Object.entries(CONCEPTS).filter(([k, c]) => !s || c.title.toLowerCase().includes(s) || c.desc.toLowerCase().includes(s));
+      const refs = Object.entries(REFS).filter(([k, r]) => !s || r.a.toLowerCase().includes(s) || r.t.toLowerCase().includes(s));
+      const tHtml = terms.map(([k, c]) => `<button class="tab-btn" onclick="closeM(); showTerm('${k}');">${c.title}</button>`).join('') || '<span class="xs">Không có thuật ngữ khớp.</span>';
+      const rHtml = refs.map(([k, r]) => `<button class="cite" style="padding:4px 8px; font-size:11.5px;" onclick="closeM(); showRef('${k}');">${r.a.split(',')[0]} (${(r.a.match(/\d{4}/) || ['Docs'])[0]})</button>`).join('') || '<span class="xs">Không có tài liệu khớp.</span>';
+      mBody.innerHTML = `
+        <div style="margin-bottom:20px;">
+          <h4 style="margin:0 0 10px 0;">Từ điển Thuật ngữ (${terms.length} / ${Object.keys(CONCEPTS).length})</h4>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">${tHtml}</div>
+        </div>
+        <div>
+          <h4 style="margin:0 0 10px 0;">Dẫn chứng &amp; Nguồn công khai (${refs.length} / ${Object.keys(REFS).length})</h4>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">${rHtml}</div>
+        </div>
+      `;
+    }
+    function openIndex() {
+      modalSearch.value = '';
+      renderModal('');
+      mBg.classList.add('open');
+      setTimeout(() => modalSearch.focus(), 50);
+    }
+    modalSearch.addEventListener('input', () => renderModal(modalSearch.value));
+    document.getElementById('btnIndex').addEventListener('click', openIndex);
+
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        if (e.key === 'Escape') { closeM(); closeD(); }
+        return;
+      }
+      if (e.key === 'e' || e.key === 'E') { e.preventDefault(); mBg.classList.contains('open') ? closeM() : openIndex(); }
+      else if (e.key === 'm' || e.key === 'M' || e.key === '[') { e.preventDefault(); toggleSidebar(); }
+      else if (e.key === 'Escape') { closeD(); closeM(); if (isMobileView()) toggleSidebar(false); }
+    });
+  </script>
+</body>
+</html>
